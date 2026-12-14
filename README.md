@@ -4,7 +4,7 @@ A Hebrew-first, interactive learning lab for understanding neural networks from 
 
 ## Learning paths
 
-- **One neuron:** change the inputs and weights, observe the calculation, train continuously or one example at a time, then explore AND, OR and the limitations of XOR.
+- **One neuron:** change the inputs and weights, observe the calculation, train continuously or one example at a time.
 - **Dense:** a complete live weighted graph. Choose raw 24×24 pixels or 50 features (normalized row/column sums and original dimensions). Select a neuron to inspect actual products and sums.
 - **CNN:** inspect eight learned 3×3 kernels, response maps, pooled maps and the final dense classifier. Select a filter and its receptive field.
 - **Transformer:** 16 image patches, two attention heads, residuals, layer normalization, token-wise feed-forward layers and output. Compare live attention weights and inspect Q/K/V progressively.
