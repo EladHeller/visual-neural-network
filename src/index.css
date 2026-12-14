@@ -188,3 +188,23 @@ body{display:block!important;background:#edf3f1!important}
 @media(max-width:850px){.concept-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.task-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){.studio-main{padding:.85rem .75rem 2rem}.workspace-grid,.foundation-grid{grid-template-columns:1fr}.hero{grid-template-columns:1fr}.hero-index{display:none}.studio-top{justify-content:center;padding:.85rem .65rem}.studio-top nav{justify-content:center;gap:.1rem}.studio-top nav button{font-size:.78rem;padding:.35rem .5rem}.visual-grid.three{grid-template-columns:1fr}.visual-grid{gap:.45rem}.visual-grid>div{padding:.5rem}.task-grid{gap:.4rem}.studio button.task{min-height:0;padding:.65rem}.studio button.task.active{padding:calc(.65rem - 1px)}.task span{font-size:.75rem}.prediction{grid-template-columns:4rem 1fr 3.3rem}}
 @media(prefers-reduced-motion:reduce){.studio *{transition:none!important}}
+
+.live-network { border-top:4px solid #087d80; }
+.live-network > p:first-of-type {max-width:76ch}
+.graph-scroll {overflow-x:auto; margin-top:.5rem; border:1px solid #dce7e3; background:#f8fbfa; border-radius:9px; padding:.6rem;}
+.network-svg {display:block; width:100%; min-width:660px; max-height:410px;}
+.graph-click {cursor:pointer}
+.graph-explain {font-size:.9rem;color:#48696b}
+.studio .advanced-panel {margin-top:0;padding:1.2rem}
+.studio .advanced-panel > summary {font-size:1.1rem}
+.studio .advanced-panel .inspector {margin-top:1rem;box-shadow:none;padding:0;border:0;}
+.studio .dataset-panel details[open] {padding-top:.75rem}
+.studio .dataset-panel .task-grid {margin-top:1rem}
+.studio .sliders label span {font-family:inherit;text-align:right;direction:rtl}
+.plain-calc p {margin:.4rem 0}
+.plain-calc code {display:block;background:white;padding:.5rem;border-radius:4px}
+.studio .hero {padding:clamp(1.15rem,3vw,2rem)}
+.studio .hero-index {display:none}
+.studio .hero {grid-template-columns:1fr}
+.studio .metrics strong {font-size:clamp(1.2rem,2.4vw,1.55rem)}
+@media(max-width:650px){.network-svg{min-width:620px}.graph-scroll{padding:.25rem}}
