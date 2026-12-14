@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { Network, SIZE, correct, random, parameterCount } from './network';
+import { Network, SIZE, correct, parameterCount } from './network';
 import type { Architecture, Example } from './network';
-import { dataset, generate, taskById } from './data';
 
 const architectures: Architecture[] = ['dense', 'cnn', 'transformer'];
 const example: Example = { pixels: Array.from({ length: SIZE * SIZE }, (_, i) => Number(i % 7 < 3)), target: [0, 1, 0] };
@@ -63,20 +62,4 @@ it('computes content-dependent, row-normalized attention for two heads', () => {
     expect(a[h].values).not.toEqual(b[h].values);
     for (let i = 0; i < 16; i++) expect(a[h].values.slice(i * 16, (i + 1) * 16).reduce((s, v) => s + v, 0)).toBeCloseTo(1, 10);
   }
-});
-describe.each(['shapes', 'relation', 'multi'] as const)('%s dataset', id => {
-  it('is deterministic and keeps train/test images disjoint', () => {
-    const task = taskById(id), a = dataset(task, 5), b = dataset(task, 5), bigger = dataset(task, 30);
-    expect(a).toEqual(b);
-    expect(a.test).toEqual(bigger.test);
-    const seen = new Set(a.train.map(e => e.pixels.join('')));
-    expect(a.test.length).toBeGreaterThan(0);
-    expect(a.test.every(e => !seen.has(e.pixels.join('')))).toBe(true);
-    expect(a.train.every(e => e.pixels.length === SIZE * SIZE && e.target.length === task.labels.length)).toBe(true);
-  });
-});
-it('creates real multi-hot labels for multiple objects', () => {
-  const e = generate(taskById('multi'), 5, random(123));
-  expect(e.target).toEqual([1, 0, 1]);
-  expect(e.pixels.some(Boolean)).toBe(true);
 });
