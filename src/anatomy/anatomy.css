@@ -150,3 +150,6 @@
 .an-focus-buttons button{display:flex;align-items:center;gap:3px}.an-focus-mini{width:14px;height:14px;display:block;flex:none}.an-focus-dot{display:inline-block;width:8px;height:8px;border:1px solid var(--blue);border-radius:50%}@media(max-width:650px){.an-focus-mini{width:20px;height:20px}.an-focus-buttons button{gap:4px}}
 
 .anatomy{color-scheme:light}.anatomy input,.anatomy select{color:var(--ink)}
+
+.an-mobile-jump{display:none}
+@media(max-width:650px){.an-mobile-jump{display:flex;justify-content:space-between;gap:5px;position:sticky;top:0;z-index:5;background:var(--paper);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:7px 0}.an-mobile-jump a{color:var(--blue);font-size:.8rem;text-decoration:underline;padding:3px 6px}.an-workspace .an-stage{order:0}.an-workspace .an-side{order:1}.an-workspace .an-rail{order:2;border-top:1px solid var(--line);padding-top:10px}.an-workspace .an-stage-head{border:0;padding-top:0}#an-network,#an-draw,#an-tasks,#an-examples{scroll-margin-top:55px}}
