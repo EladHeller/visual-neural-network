@@ -7,6 +7,22 @@ export type Objective = 'single' | 'multi';
 export type Example = { pixels: number[]; target: number[] };
 export type MatrixView = { rows: number; cols: number; values: number[]; name: string };
 
+export type DenseInput = 'pixels' | 'projection';
+export function project(pixels: number[]) {
+  let x0=SIZE,y0=SIZE,x1=-1,y1=-1;
+  pixels.forEach((v,n)=>{if(v>0){const x=n%SIZE,y=Math.floor(n/SIZE);x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}});
+  const width=Math.max(0,x1-x0+1),height=Math.max(0,y1-y0+1);
+  const normalized=Array<number>(SIZE*SIZE).fill(0);
+  if(width&&height){
+    const scale=(SIZE-4)/Math.max(width,height),w=Math.max(1,Math.round(width*scale)),h=Math.max(1,Math.round(height*scale));
+    const ox=Math.floor((SIZE-w)/2),oy=Math.floor((SIZE-h)/2);
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++)normalized[(oy+y)*SIZE+ox+x]=pixels[(y0+Math.min(height-1,Math.floor(y*height/h)))*SIZE+x0+Math.min(width-1,Math.floor(x*width/w))];
+  }
+  const rows=Array<number>(SIZE).fill(0),cols=Array<number>(SIZE).fill(0);
+  normalized.forEach((v,n)=>{rows[Math.floor(n/SIZE)]+=v/SIZE;cols[n%SIZE]+=v/SIZE;});
+  return {normalized,features:[...rows,...cols,width/SIZE,height/SIZE],width,height};
+}
+
 export function random(seed: number) {
   let state = seed >>> 0;
   return () => {
@@ -185,15 +201,16 @@ export class Network {
   readonly architecture: Architecture;
   readonly objective: Objective;
   readonly classes: number;
+  readonly denseInput: DenseInput;
   readonly parameters = new Map<string, Tensor>();
   private moments = new Map<string, { m: Float64Array; v: Float64Array }>();
   private tick = 0;
   private rng: () => number;
-  constructor(architecture: Architecture, classes: number, objective: Objective = 'single', seed = 42) {
-    this.architecture = architecture; this.classes = classes; this.objective = objective;
+  constructor(architecture: Architecture, classes: number, objective: Objective = 'single', seed = 42, denseInput: DenseInput = 'pixels') {
+    this.architecture = architecture; this.classes = classes; this.objective = objective; this.denseInput=denseInput;
     this.rng = random(seed);
     if (architecture === 'dense') {
-      this.linearParams('hidden', SIZE * SIZE, 24);
+      this.linearParams('hidden', denseInput==='projection'?SIZE*2+2:SIZE*SIZE, 24);
       this.linearParams('output', 24, classes);
     } else if (architecture === 'cnn') {
       this.linearParams('kernel', 9, 8);
@@ -227,7 +244,8 @@ export class Network {
     const record = (name: string, a: Tensor) => { if (inspect) layers.push(a.view(name)); return a; };
     let logits: Tensor;
     if (this.architecture === 'dense') {
-      const x = record('Pixels → flat vector', new Tensor(1, SIZE * SIZE, pixels));
+      const input=this.denseInput==='projection'?project(pixels).features:pixels;
+      const x = record('Input numbers', new Tensor(1, input.length, input));
       const h = record('Dense + ReLU', t.relu(this.linear(t, x, 'hidden')));
       logits = this.linear(t, h, 'output');
     } else if (this.architecture === 'cnn') {
