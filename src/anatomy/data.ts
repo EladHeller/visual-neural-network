@@ -44,7 +44,7 @@ export const tasks:Task[]=[
   {id:'similar',title:'אותיות דומות',prompt:'הבדילו בין ד, ר, ה, ח, ת.',labels:['ד','ר','ה','ח','ת'],objective:'single',strata:5},
   {id:'alphabet',title:'כל האלפבית',prompt:'27 אותיות וצורות סופיות.',labels:letters,objective:'single',strata:letters.length},
   {id:'multi',title:'כמה צורות',prompt:'אילו צורות מופיעות יחד?',labels:shapes.slice(0,3),objective:'multi',strata:7},
-  {id:'relation',title:'זהה או שונה?',prompt:'האם שני הסימנים באותה תמונה הם מאותו סוג?',labels:['זהים','שונים'],objective:'single',strata:2},
+  {id:'relation',title:'זהה או שונה?',prompt:'שני קווים מרוחקים: האם שניהם באותו כיוון?',labels:['זהים','שונים'],objective:'single',strata:2},
   {id:'pairs',title:'שתי אותיות',prompt:'מה סדר שתי האותיות? תשע אפשרויות.',labels:pairs.flatMap(a=>pairs.map(b=>a+b)),objective:'single',strata:9},
 ];
 export const blank=()=>Array<number>(SIZE*SIZE).fill(0);
@@ -83,10 +83,14 @@ export function generate(t:Task,k:number,rng:()=>number,test=false):Example{
     for(let i=slots.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[slots[i],slots[j]]=[slots[j],slots[i]];}
     for(let i=0;i<3;i++){target[i]=Number(Boolean(mask&(1<<i)));if(target[i]){const [x,y]=slots.pop()!;shape(pixels,i,x+jitter()*.4,y+jitter()*.4,3+rng()*1.1,rng);}}
   }else if(t.id==='relation'){
-    const a=Math.floor(rng()*3),b=k===0?a:(a+1+Math.floor(rng()*2))%3;
-    const horizontal=rng()<.5;
-    shape(pixels,a,horizontal?5:11.5+jitter()*2,horizontal?11.5+jitter()*2:5,3.1+rng(),rng);
-    shape(pixels,b,horizontal?18:11.5+jitter()*2,horizontal?11.5+jitter()*2:18,3.1+rng(),rng);
+    // Start with an intentionally small relation task: two distant strokes,
+    // each horizontal or vertical. Neither individual stroke reveals the answer.
+    const a=Math.floor(rng()*2),b=k===0?a:1-a;
+    for(const [cx,kind] of [[5.5,a],[17.5,b]]){
+      const x=cx+jitter()*.45,y=11.5+jitter()*.8,r=3.3+rng()*1.5,th=.6+rng()*.45;
+      const tilt=(rng()-.5)*.3,dx=kind===0?r*Math.cos(tilt):r*Math.sin(tilt),dy=kind===0?r*Math.sin(tilt):r*Math.cos(tilt);
+      line(pixels,[x-dx,y-dy],[x+dx,y+dy],th);
+    }
   }else if(t.id==='pairs'){
     Array.from(t.labels[k]).forEach((ch,i)=>letter(pixels,ch,i===0?17.5+jitter()*.2:5.5+jitter()*.2,11.5+jitter(),9+rng(),17+rng()*2,rng,test));
   }else{
