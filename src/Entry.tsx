@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import Studio from './studio/Studio';
+import Anatomy from './anatomy/Anatomy';
 import App from './App';
 
 export default function Entry() {
   const [legacy, setLegacy] = useState(false);
-  return <>
-    <div className="legacy-switch" dir="rtl"><button onClick={() => setLegacy(v => !v)}>{legacy ? 'חזרה למעבדת הלמידה החדשה' : 'פתיחת המעבדה המקורית (Dense עם סכומי שורות ועמודות)'}</button></div>
-    {legacy ? <App /> : <Studio />}
-  </>;
+  return legacy ? <>
+    <div className="legacy-switch" dir="rtl"><button onClick={() => setLegacy(false)}>חזרה לאנטומיה של רשת</button></div>
+    <App />
+  </> : <Anatomy openLegacy={()=>setLegacy(true)}/>;
 }
