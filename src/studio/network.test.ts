@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Network, SIZE, correct, random } from './network';
+import { Network, SIZE, correct, random, parameterCount } from './network';
 import type { Architecture, Example } from './network';
 import { dataset, generate, taskById } from './data';
 
@@ -11,6 +11,7 @@ describe.each(architectures)('%s network', arch => {
     const m = new Network(arch, 3);
     const p = m.predict(example.pixels);
     expect(p).toHaveLength(3);
+    expect(m.parameterCount()).toBe(parameterCount(arch, 3));
     expect(p.every(x => x >= 0 && Number.isFinite(x))).toBe(true);
     expect(p.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 10);
   });
