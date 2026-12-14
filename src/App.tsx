@@ -5,6 +5,7 @@ import type { DrawingCanvasHandle } from './DrawingCanvas';
 import NetworkVisualizer from './NetworkVisualizer';
 import DetailedVisualizer from './DetailedVisualizer';
 import Modal from './Modal';
+import LearningGuide from './LearningGuide';
 import { translations } from './translations';
 import type { Language } from './translations';
 
@@ -372,6 +373,7 @@ const App: React.FC = () => {
         <p className="text-lg md:text-xl text-slate-600">{t.subtitle}</p>
       </header>
 
+      <LearningGuide />
       <main className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-8">
         {/* Left Column: Interactive Drawing */}
         <section className="space-y-6">
