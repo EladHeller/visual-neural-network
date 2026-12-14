@@ -22,7 +22,7 @@ type Session = {
 type View = {
   key: string; arch: Architecture; task: Task; pixels: number[]; expected: number[] | null;
   inspection: Inspection; trainCount: number; testCount: number; steps: number; epoch: number; remaining: number; ms: number;
-  history: Point[]; previews: Example[]; last: Example | null; lastBefore: number; lastAfter: number; gradientNorm: number;
+  history: Point[]; previews: Example[]; trainPreviews: Example[]; last: Example | null; lastBefore: number; lastAfter: number; gradientNorm: number;
   comparison: { arch: Architecture; epoch: number; accuracy: number | null; parameters: number }[];
 };
 function keyFor(arch: Architecture, task: TaskId, count: number) { return [arch, task, count].join(':'); }
@@ -60,7 +60,7 @@ function snapshot(s: Session, all: Map<string, Session>): View {
   for (const p of s.model.parameters.values()) for (const g of p.g) norm += g * g;
   return { key: s.key, arch: s.arch, task: s.task, pixels: s.probe.slice(), expected: s.expected?.slice() ?? null,
     inspection: s.model.inspect(s.probe), trainCount: s.train.length, testCount: s.test.length, steps: s.steps, epoch: s.epoch,
-    remaining: s.remaining, ms: s.ms, history: s.history.slice(), previews: s.test.slice(0, 16), last: s.last,
+    remaining: s.remaining, ms: s.ms, history: s.history.slice(), previews: s.test.slice(), trainPreviews: s.train.slice(), last: s.last,
     lastBefore: s.lastBefore, lastAfter: s.lastAfter, gradientNorm: Math.sqrt(norm),
     comparison: (Object.keys(ARCH) as Architecture[]).map(arch => {
       const other = all.get(keyFor(arch, s.task.id, s.count));
@@ -191,9 +191,10 @@ export default function Studio() {
   const [taskId, setTaskId] = useState<TaskId>('shapes'), [count, setCount] = useState(30), [rate, setRate] = useState(0.003);
   const [view, setView] = useState<View | null>(null), [running, setRunning] = useState(false), [target, setTarget] = useState<number[]>([]), [notice, setNotice] = useState('');
   const sessions = useRef(new Map<string, Session>()), active = useRef<Session | null>(null);
+  const [gallerySplit,setGallerySplit]=useState<'train'|'test'>('test'),[galleryPage,setGalleryPage]=useState(0);
   function publish(s: Session) { setView(snapshot(s, sessions.current)); }
   function open(arch: Architecture, nextTask = taskId, nextCount = count, reset = false) {
-    setRunning(false); setPage(arch); setTaskId(nextTask); setCount(nextCount); setNotice('');
+    setRunning(false); setPage(arch); setTaskId(nextTask); setCount(nextCount); setNotice(''); setGalleryPage(0);
     const key = keyFor(arch, nextTask, nextCount);
     const s = !reset && sessions.current.get(key) || create(arch, nextTask, nextCount);
     if (active.current) active.current.remaining = 0;
@@ -242,6 +243,9 @@ export default function Studio() {
   },[running,rate]);
 
   const lastPoint=view?.history.at(-1);
+  const gallery=view ? (gallerySplit==='train'?view.trainPreviews:view.previews) : [];
+  const pageCount=Math.max(1,Math.ceil(gallery.length/12));
+  const shownPage=Math.min(galleryPage,pageCount-1);
   return <div className="studio" dir="rtl"><header className="studio-top"><div className="brand"><span className="brand-mark">∑</span><div><strong>מעבדת רשתות נוירונים</strong><small>Neural Network Studio</small></div></div><nav aria-label="מסלולי למידה"><button className={page==='intro'?'active':''} onClick={intro}>01 יסודות</button>{(Object.keys(ARCH) as Architecture[]).map((arch,n)=><button key={arch} className={page===arch?'active':''} onClick={()=>open(arch)}>{'0'+(n+2)} {ARCH[arch].title}</button>)}</nav></header>
     <main className="studio-main">
       {page==='intro'?<NeuronLesson onStart={()=>open('dense')}/>:view&&<>
@@ -250,7 +254,7 @@ export default function Studio() {
           <div className="task-grid">{TASKS.map(t=><button key={t.id} disabled={running} className={taskId===t.id?'task active':'task'} onClick={()=>open(page,t.id)}><strong>{t.title}</strong><span>{t.description}</span></button>)}</div>
           <div className="draw-tools"><label>דוגמאות לכל סוג <select disabled={running} value={count} onChange={e=>open(page,taskId,Number(e.target.value))}><option value={5}>5 · מעט</option><option value={30}>30 · רגיל</option><option value={80}>80 · מורחב</option></select></label><span className="tag">{view.trainCount} אימון</span><span className="tag">{view.testCount} בדיקה</span></div>
           <p className="muted small">דוגמאות סינתטיות עם Seed קבוע, סט בדיקה נפרד ללא כפילות פיקסלים. באותיות משתמשים בפונטים מקומיים, לא במאגר כתב יד. מספר הדוגמאות בפועל עשוי להיות קטן יותר אם ציורים חוזרים. במשימת ריבוי צורות, ציור ריק נכלל פעם אחת באימון ולא בסט הבדיקה.</p>
-          <h3>בחרו ציור מתוך סט הבדיקה</h3><div className="samples">{view.previews.map((e,n)=><button key={n} className="sample" onClick={()=>chooseProbe(e.pixels,e.target)}><Mini pixels={e.pixels}/><small>{targetName(view.task,e.target)}</small></button>)}</div>
+          <h3>עיינו במאגר ופתחו כל דוגמה בקנבס</h3><div className="draw-tools"><button className={gallerySplit==='train'?'chosen':''} onClick={()=>{setGallerySplit('train');setGalleryPage(0);}}>אימון</button><button className={gallerySplit==='test'?'chosen':''} onClick={()=>{setGallerySplit('test');setGalleryPage(0);}}>בדיקה</button><button disabled={shownPage===0} onClick={()=>setGalleryPage(shownPage-1)}>הקודם</button><span className="muted small">{shownPage+1} / {pageCount}</span><button disabled={shownPage===pageCount-1} onClick={()=>setGalleryPage(shownPage+1)}>הבא</button></div><div className="samples">{gallery.slice(shownPage*12,(shownPage+1)*12).map((e,n)=><button key={n} className="sample" onClick={()=>chooseProbe(e.pixels,e.target)}><Mini pixels={e.pixels}/><small>{targetName(view.task,e.target)}</small></button>)}</div>
         </section>
         <div className="workspace-grid"><section className="panel"><span className="eyebrow">02 / קלט וחיזוי</span><h2>נסו את הרשת</h2>
           <Drawing pixels={view.pixels} onPaint={paint}/><div className="draw-tools"><button onClick={()=>chooseProbe(blank(),null)}>נקה ציור</button><button onClick={()=>chooseProbe(view.previews[Math.floor(Math.random()*view.previews.length)]?.pixels??blank(),null)}>דוגמה אקראית</button></div>
