@@ -9,11 +9,11 @@ const latin = Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ');
 const pairLetters = ['א', 'ב', 'ג'];
 export const TASKS: Task[] = [
   { id: 'shapes', title: 'זיהוי צורות', description: 'איזו צורה מצוירת? הצורות משתנות בגודל, בעובי ובמיקום.', labels: shapeLabels, objective: 'single', strata: 4 },
-  { id: 'relation', title: 'קשר בין אזורים רחוקים', description: 'האם שני הסמלים באותה תמונה זהים או שונים? המיקום אינו התשובה.', labels: ['זהים', 'שונים'], objective: 'single', strata: 2 },
-  { id: 'multi', title: 'כמה צורות יחד', description: 'אילו צורות מופיעות? אפשר לבחור כמה תוויות, או אף אחת. המודל אינו מחזיר מיקומים.', labels: shapeLabels.slice(0, 3), objective: 'multi', strata: 8 },
-  { id: 'hebrew', title: 'כל האלפבית העברי', description: 'זיהוי אות דפוס בודדת, כולל אותיות סופיות. כתב יד הוא בדיקת הכללה קשה יותר.', labels: hebrew, objective: 'single', strata: hebrew.length },
-  { id: 'latin', title: 'אלפבית לטיני', description: '26 אותיות גדולות בפונטים, בגדלים ובמיקומים שונים.', labels: latin, objective: 'single', strata: latin.length },
-  { id: 'pairs', title: 'קריאת שתי אותיות', description: 'סיווג רצף באורך שתיים מתוך א, ב, ג. אב ובא הן תשובות שונות. זו הדגמת OCR מוגבל, לא מנוע קריאה כללי.', labels: pairLetters.flatMap(a => pairLetters.map(b => a + b)), objective: 'single', strata: 9 },
+  { id: 'relation', title: 'קשר בין אזורים רחוקים', description: 'האם שתי הצורות בתמונה מאותו סוג, גם אם הן במקומות שונים?', labels: ['זהים', 'שונים'], objective: 'single', strata: 2 },
+  { id: 'multi', title: 'כמה צורות יחד', description: 'אילו צורות מופיעות בתמונה? יכולות להיות כמה צורות, או שלא תופיע אף אחת.', labels: shapeLabels.slice(0, 3), objective: 'multi', strata: 8 },
+  { id: 'hebrew', title: 'כל האלפבית העברי', description: 'איזו אות מופיעה בתמונה? האימון כולל גם אותיות סופיות. נסו לבדוק אם הרשת מזהה כתב יד.', labels: hebrew, objective: 'single', strata: hebrew.length },
+  { id: 'latin', title: 'אלפבית לטיני', description: 'זיהוי 26 אותיות אנגליות גדולות, בצורות דפוס ובגדלים שונים.', labels: latin, objective: 'single', strata: latin.length },
+  { id: 'pairs', title: 'קריאת שתי אותיות', description: 'הרשת מנסה לקרוא צירופים בני שתי אותיות מתוך א, ב, ג. אב ובא הן תשובות שונות.', labels: pairLetters.flatMap(a => pairLetters.map(b => a + b)), objective: 'single', strata: 9 },
 ];
 export function taskById(id: TaskId) { return TASKS.find(t => t.id === id)!; }
 export const blank = () => new Array<number>(SIZE * SIZE).fill(0);
