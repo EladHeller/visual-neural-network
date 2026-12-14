@@ -136,13 +136,33 @@ function Drawing({ pixels, onPaint }: { pixels: number[]; onPaint: (indices: num
     <p className="muted small">כל ריבוע הוא פיקסל אמיתי בקלט. אפשר לצייר עם העכבר או האצבע.</p>
   </div>;
 }
+type NeuronState = { w1: number; w2: number; bias: number; steps: number };
+function learnNeuron(n: NeuronState, x1: number, x2: number, target: number): NeuronState {
+  const y = 1 / (1 + Math.exp(-(x1 * n.w1 + x2 * n.w2 + n.bias)));
+  const delta = 2 * (y - target) * y * (1 - y);
+  return { w1: n.w1 - 0.5 * delta * x1, w2: n.w2 - 0.5 * delta * x2, bias: n.bias - 0.5 * delta, steps: n.steps + 1 };
+}
 function NeuronLesson({ onStart }: { onStart: () => void }) {
-  const [x1, setX1] = useState(1), [x2, setX2] = useState(0.5), [w1, setW1] = useState(0.4), [w2, setW2] = useState(-0.7), [bias, setBias] = useState(0.1), [target, setTarget] = useState(1);
+  const [x1, setX1] = useState(1), [x2, setX2] = useState(0.5), [target, setTarget] = useState(1);
+  const [neuron, setNeuron] = useState({ w1: 0.4, w2: -0.7, bias: 0.1, steps: 0 });
+  const [running, setRunning] = useState(false);
+  const { w1, w2, bias, steps } = neuron;
+  const setW1 = (v: number) => setNeuron(n => ({ ...n, w1: v }));
+  const setW2 = (v: number) => setNeuron(n => ({ ...n, w2: v }));
+  const setBias = (v: number) => setNeuron(n => ({ ...n, bias: v }));
+  const range = Math.max(3, Math.ceil(Math.max(Math.abs(w1), Math.abs(w2), Math.abs(bias))));
+  useEffect(() => {
+    if (!running) return;
+    const timer = window.setInterval(() => {
+      setNeuron(n => learnNeuron(n, x1, x2, target));
+    }, 80);
+    return () => window.clearInterval(timer);
+  }, [running, x1, x2, target]);
   const z = x1 * w1 + x2 * w2 + bias, y = 1 / (1 + Math.exp(-z)), loss = (y - target) ** 2;
   const dz = 2 * (y - target) * y * (1 - y);
   const fields = [
     { name: 'קלט ראשון (x₁)', value: x1, set: setX1, min: 0, max: 1 }, { name: 'קלט שני (x₂)', value: x2, set: setX2, min: 0, max: 1 },
-    { name: 'משקל ראשון (w₁)', value: w1, set: setW1, min: -3, max: 3 }, { name: 'משקל שני (w₂)', value: w2, set: setW2, min: -3, max: 3 }, { name: 'תוספת קבועה (b)', value: bias, set: setBias, min: -3, max: 3 },
+    { name: 'משקל ראשון (w₁)', value: w1, set: setW1, min: -range, max: range }, { name: 'משקל שני (w₂)', value: w2, set: setW2, min: -range, max: range }, { name: 'תוספת קבועה (b)', value: bias, set: setBias, min: -range, max: range },
   ];
   return <div className="lesson-page">
     <section className="hero"><div><span className="eyebrow">01 / יסודות</span><h1>איך מספרים הופכים ללמידה?</h1><p>איך מחשב לומד לזהות ציור, בלי שמישהו כותב לו כללים לזיהוי? מתחילים בתא חישוב קטן: הוא מקבל מספרים, מחבר ומכפיל אותם ומחזיר תשובה. המספרים שהוא משתמש בהם משתנים כשהוא לומד.</p></div><div className="hero-index" aria-hidden="true">01<span>→</span>∞</div></section>
@@ -154,7 +174,7 @@ function NeuronLesson({ onStart }: { onStart: () => void }) {
       <circle cx="40" cy="35" r="22" fill="#d9efec"/><circle cx="40" cy="125" r="22" fill="#d9efec"/><circle cx="175" cy="80" r="36" fill="#157b7c"/><circle cx="310" cy="80" r="28" fill="#f4c77c"/>
       <g textAnchor="middle" dominantBaseline="middle" fontSize="13" fill="#17373b"><text x="40" y="35">{x1.toFixed(2)}</text><text x="40" y="125">{x2.toFixed(2)}</text><text x="92" y="45">{w1.toFixed(2)}</text><text x="92" y="115">{w2.toFixed(2)}</text><text x="175" y="80" fill="white">0–1</text><text x="310" y="80">{y.toFixed(2)}</text></g>
     </svg><div className="plain-calc" dir="rtl"><p>הכפלה וחיבור:</p><code dir="ltr">{x1.toFixed(2)} × {w1.toFixed(2)} + {x2.toFixed(2)} × {w2.toFixed(2)} + ({bias.toFixed(2)}) = {z.toFixed(3)}</code><p>תשובת הנוירון: <strong>{y.toFixed(3)}</strong> · התשובה הרצויה: {target}</p><p>מדד הטעות: <strong>{loss.toFixed(4)}</strong> (קטן יותר = טוב יותר)</p></div><details dir="rtl"><summary>איך מחושבת הטעות ואיך משתנים המשקלים?</summary><div dir="ltr"><code>ŷ = 1 / (1 + exp(−z)) = {y.toFixed(4)}</code><p>Loss = ({y.toFixed(3)} − {target})² = {loss.toFixed(5)}</p><p>∂L/∂w₁ = {(dz * x1).toFixed(5)} · ∂L/∂w₂ = {(dz * x2).toFixed(5)}</p></div><p>נגזרת (גרדיאנט) היא מדד לכמה שינוי קטן במשקל ישפיע על הטעות. לא צריך לדעת חשבון דיפרנציאלי כדי להתנסות.</p></details>
-    </div></div><button className="primary" onClick={() => { setW1(w1 - 0.5 * dz * x1); setW2(w2 - 0.5 * dz * x2); setBias(bias - 0.5 * dz); }}>תן לנוירון ללמוד פעם אחת</button><p className="muted">בלחיצה, המחשב בודק באיזה כיוון לשנות כל משקל כדי להקטין את הטעות, ומשנה אותו מעט. לחצו שוב ושוב ועקבו אחרי התשובה. הקלטים עצמם נשארים בדיוק כפי שהיו.</p></section>
+    </div></div><div className="draw-tools"><button className={running?'stop':'primary'} onClick={()=>setRunning(v=>!v)}>{running?'עצור אימון':'התחל אימון רציף'}</button><button disabled={running} onClick={()=>setNeuron(n=>learnNeuron(n,x1,x2,target))}>למד פעם אחת</button><span role="status">{steps} צעדי למידה</span></div><p className="muted">בלחיצה, המחשב בודק באיזה כיוון לשנות כל משקל כדי להקטין את הטעות, ומשנה אותו מעט. לחצו שוב ושוב ועקבו אחרי התשובה. הקלטים עצמם נשארים בדיוק כפי שהיו.</p></section>
     <section className="concept-grid">{[{ n:'1', title:'מנסים לנחש', text:'המספרים עוברים דרך תאי החישוב. בהתחלה הרשת מנחשת לפי משקלים שנבחרו באקראי.' }, { n:'2',title:'בודקים את הטעות',text:'משווים את הניחוש לתשובה הנכונה. אפשר לתת לטעות ציון: ככל שהוא קטן, הניחוש טוב יותר.' }, { n:'3',title:'מגלים מה לשנות',text:'המחשב מחשב אילו שינויים במשקלים עשויים לשפר את הניחוש. השיטה נקראת Backpropagation.' }, { n:'4',title:'מנסים שוב',text:'משנים מעט את המשקלים ועוברים לדוגמה הבאה. אחרי הרבה דוגמאות, הרשת עשויה לזהות גם ציורים שלא ראתה.' }].map(c => <article className="panel" key={c.n}><span className="eyebrow">{c.n}</span><h3>{c.title}</h3><p>{c.text}</p></article>)}</section>
     <button className="primary next" onClick={onStart}>המשך לרשת Dense ←</button>
   </div>;
@@ -236,9 +256,9 @@ export default function Studio() {
     if(split==='test')s.history=[];
     setNotice(split==='train'?'הציור נוסף לאימון.':'הציור נשמר לבדיקה בלבד.');publish(s);
   }
-  function start(epochs: number) {
+  function start(epochs = Infinity) {
     const s=active.current;if(!s||!s.train.length)return;
-    s.remaining=epochs*s.train.length;setRunning(true);publish(s);
+    s.remaining=Number.isFinite(epochs)?epochs*s.train.length:Infinity;setRunning(true);publish(s);
   }
   function step() {
     const s=active.current;if(!s||running)return;
@@ -251,7 +271,7 @@ export default function Studio() {
       const s=active.current;if(!s)return;
       if(s.remaining<=0){setRunning(false);return;}
       const t=performance.now();let n=0;
-      do {advance(s,rate);s.remaining--;n++;} while(s.remaining>0&&n<24&&performance.now()-t<14);
+      do {advance(s,rate);if(Number.isFinite(s.remaining))s.remaining--;n++;} while(s.remaining>0&&n<24&&performance.now()-t<14);
       if(s.last)s.lastAfter=s.model.loss(s.last);
       s.ms+=performance.now()-t;setView(snapshot(s,sessions.current));
       if(s.remaining<=0)setRunning(false);
@@ -273,7 +293,7 @@ export default function Studio() {
           <p className="muted small">הציורים נוצרו אוטומטית. הרשת לומדת מקבוצה אחת, ונבחנת על קבוצה אחרת של ציורים שלא ראתה. האותיות הן אותיות דפוס, לא כתב יד. ציור ריק מופיע באימון בלבד במשימה של כמה צורות.</p>
           <h3>עיינו במאגר ופתחו כל דוגמה בקנבס</h3><div className="draw-tools"><button className={gallerySplit==='train'?'chosen':''} onClick={()=>{setGallerySplit('train');setGalleryPage(0);}}>אימון</button><button className={gallerySplit==='test'?'chosen':''} onClick={()=>{setGallerySplit('test');setGalleryPage(0);}}>בדיקה</button><button disabled={shownPage===0} onClick={()=>setGalleryPage(shownPage-1)}>הקודם</button><span className="muted small">{shownPage+1} / {pageCount}</span><button disabled={shownPage===pageCount-1} onClick={()=>setGalleryPage(shownPage+1)}>הבא</button></div><div className="samples">{gallery.slice(shownPage*12,(shownPage+1)*12).map((e,n)=><button key={n} className="sample" onClick={()=>chooseProbe(e.pixels,e.target)}><Mini pixels={e.pixels}/><small>{targetName(view.task,e.target)}</small></button>)}</div></details>
         </section>
-        <div className="panel session-actions"><div><h2>למדו את הרשת</h2><p>אפשר ללמוד מדוגמה אחת ולראות מה משתנה, או לאמן ברצף.</p></div><div className="draw-tools"><button className="primary" disabled={running} onClick={()=>start(5)}>התחל אימון (5 סיבובים)</button><button disabled={running} onClick={()=>start(1)}>סיבוב אחד</button><button disabled={running} onClick={step}>למד מדוגמה אחת</button>{running&&<button className="stop" onClick={stop}>עצור</button>}</div><span role="status" className="muted small">{running ? "נותרו "+view.remaining+" צעדים" : view.steps+" צעדי למידה · "+view.epoch+" סיבובים"}</span></div><div className="workspace-grid live-workspace"><section className="panel"><h2>ציירו או בחרו דוגמה</h2><p>הרשת מנסה לנחש מה יש בתמונה, אפילו לפני שלמדה.</p>
+        <div className="panel session-actions"><div><h2>למדו את הרשת</h2><p>אפשר ללמוד מדוגמה אחת ולראות מה משתנה, או לאמן ברצף.</p></div><div className="draw-tools"><button className={running?'stop':'primary'} onClick={()=>running?stop():start()}>{running?'עצור אימון':'התחל אימון רציף'}</button><button disabled={running} onClick={()=>start(5)}>5 סיבובים</button><button disabled={running} onClick={()=>start(1)}>סיבוב אחד</button><button disabled={running} onClick={step}>למד מדוגמה אחת</button></div><span role="status" className="muted small">{running && Number.isFinite(view.remaining) ? "נותרו "+view.remaining+" צעדים" : view.steps+" צעדי למידה · "+view.epoch+" סיבובים"}</span></div><div className="workspace-grid live-workspace"><section className="panel"><h2>ציירו או בחרו דוגמה</h2><p>הרשת מנסה לנחש מה יש בתמונה, אפילו לפני שלמדה.</p>
           <Drawing pixels={view.pixels} onPaint={paint}/><div className="draw-tools"><button onClick={()=>chooseProbe(blank(),null)}>נקה ציור</button><button onClick={()=>{const e=view.previews[Math.floor(Math.random()*view.previews.length)];chooseProbe(e?.pixels??blank(),e?.target??null);}}>דוגמה אקראית</button></div>
           <p className="expected">{view.expected?'תשובה ידועה: '+targetName(view.task,view.expected):'ציור חופשי · אתם יודעים את התשובה'}</p>
           <div className="predictions">{view.task.labels.map((name,n)=>({name,n,score:view.inspection.scores[n]})).sort((a,b)=>b.score-a.score).map(({name,n,score})=><div className="prediction" key={n}><span>{name}</span><div className="bar"><i style={{width:(score*100)+'%'}}/></div><strong dir="ltr">{(score*100).toFixed(1)}%</strong></div>)}</div>
@@ -284,7 +304,7 @@ export default function Studio() {
         <NetworkGraph key={view.key} arch={view.arch} inspection={view.inspection} pixels={view.pixels} labels={view.task.labels}/><section className="panel training"><h2>איך יודעים שהרשת למדה?</h2><p>מציגים ציור עם תשובה נכונה. הרשת מנחשת, בודקת כמה טעתה ומתקנת מעט את המשקלים. חזרו על התהליך וראו אם היא משתפרת.</p><div className="metrics"><div><span>סיבובי אימון</span><strong>{view.epoch}</strong></div><div><span>ציורים שראתה באימון</span><strong>{view.steps}</strong></div><div><span>דיוק בבדיקה</span><strong>{lastPoint?(lastPoint.accuracy*100).toFixed(1)+'%':'—'}</strong></div><div><span>מדד הטעות בבדיקה</span><strong>{lastPoint?lastPoint.testLoss.toFixed(4):'—'}</strong></div></div>
           <details><summary>הגדרות למידה למתקדמים</summary><p>קצב הלמידה משפיע על גודל השינוי במשקלים בכל צעד.</p><label className="rate">קצב למידה <select value={rate} disabled={running} onChange={e=>setRate(Number(e.target.value))}><option value={0.0003}>0.0003</option><option value={0.001}>0.001</option><option value={0.003}>0.003</option><option value={0.01}>0.01</option></select></label></details>
           
-          <div className="draw-tools"><button disabled={running} onClick={()=>open(page,taskId,count,true)}>התחל מחדש (גם הדוגמאות האישיות יימחקו)</button><span role="status" className="muted small">{running?'נותרו '+view.remaining+' צעדים':'זמן חישוב: '+(view.ms/1000).toFixed(2)+' שנ׳'}</span></div>
+          <div className="draw-tools"><button disabled={running} onClick={()=>open(page,taskId,count,true)}>התחל מחדש (גם הדוגמאות האישיות יימחקו)</button><span role="status" className="muted small">{running?(Number.isFinite(view.remaining)?'נותרו '+view.remaining+' צעדים':'אימון רציף פעיל'):'זמן חישוב: '+(view.ms/1000).toFixed(2)+' שנ׳'}</span></div>
           <History points={view.history}/><p className="muted small">סיבוב אימון אחד הוא מעבר על כל ציורי האימון. בסוף כל סיבוב בודקים אם הרשת יודעת לזהות גם ציורים חדשים. אם היא משתפרת רק באימון, ייתכן שהיא פשוט משננת.</p>
           {view.last&&<div className="last-step"><Mini pixels={view.last.pixels}/><div><h3>צעד הלמידה האחרון</h3><p>התשובה הנכונה: {targetName(view.task,view.last.target)}</p><p>מדד הטעות לפני הלמידה: {view.lastBefore.toFixed(4)} · אחרי: {view.lastAfter.toFixed(4)}</p><details><summary>ערך מתמטי נוסף</summary><p dir="ltr">‖gradient‖ = {view.gradientNorm.toFixed(4)}</p><p className="small">גודל הגרדיאנט מתאר את עוצמת השינוי שהחישוב מציע, לפני עדכון המשקלים.</p></details></div></div>}
           <p className="muted small">כל צעד משנה את המשקלים של הרשת עצמה. השינויים בתרשים הם תוצאה של האימון.</p>
