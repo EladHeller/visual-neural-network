@@ -175,7 +175,12 @@ function windows(pixels: number[], size: number, stride: number, padding: number
   return o;
 }
 
-export type Inspection = { scores: number[]; layers: MatrixView[]; weights: MatrixView[]; attention: MatrixView[]; parameters: number };
+export type Inspection = { scores: number[]; layers: MatrixView[]; weights: MatrixView[]; attention: MatrixView[]; biases: MatrixView[]; parameters: number };
+export function parameterCount(arch: Architecture, classes: number) {
+  if (arch === 'dense') return (SIZE * SIZE + 1) * 24 + 25 * classes;
+  if (arch === 'cnn') return 10 * 8 + (6 * 6 * 8 + 1) * 24 + 25 * classes;
+  return (PATCH * PATCH + 1) * 16 + 16 * 16 + 6 * 17 * 8 + 17 * 16 + 17 * 24 + 25 * 16 + 257 * classes;
+}
 export class Network {
   readonly architecture: Architecture;
   readonly objective: Objective;
@@ -257,7 +262,7 @@ export class Network {
   inspect(pixels: number[]): Inspection {
     const { scores, layers, attention } = this.forward(pixels, true);
     const names = this.architecture === 'cnn' ? ['kernel.W', 'hidden.W', 'output.W'] : this.architecture === 'dense' ? ['hidden.W', 'output.W'] : ['embedding.W', 'position', 'Q0.W', 'K0.W', 'V0.W', 'Q1.W', 'K1.W', 'V1.W', 'mix.W', 'ff1.W', 'ff2.W', 'output.W'];
-    return { scores, layers, attention, weights: names.map(n => this.parameters.get(n)!.view(n)), parameters: this.parameterCount() };
+    return { scores, layers, attention, weights: names.map(n => this.parameters.get(n)!.view(n)), biases: Array.from(this.parameters.entries()).filter(([n]) => n.endsWith('.b')).map(([n,p]) => p.view(n)), parameters: this.parameterCount() };
   }
   parameterCount() { return Array.from(this.parameters.values()).reduce((n, p) => n + p.v.length, 0); }
   private lossFrom(logits: Tensor, target: number[]) {
@@ -268,10 +273,11 @@ export class Network {
     const logSumExp = max + Math.log(logits.v.reduce((sum, z) => sum + Math.exp(z - max), 0));
     return logSumExp - target.reduce((sum, y, i) => sum + y * logits.v[i], 0);
   }
-  loss(example: Example) {
-    const { logits } = this.forward(example.pixels);
-    return this.lossFrom(logits, example.target);
+  evaluate(example: Example) {
+    const { logits, scores } = this.forward(example.pixels);
+    return { scores, loss: this.lossFrom(logits, example.target) };
   }
+  loss(example: Example) { return this.evaluate(example).loss; }
   gradient(example: Example) {
     for (const p of this.parameters.values()) p.g.fill(0);
     const { t, logits, scores } = this.forward(example.pixels);
