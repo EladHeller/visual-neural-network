@@ -50,7 +50,7 @@ const describe: Record<Architecture,string> = {
   transformer:'מחלקים את התמונה ל־16 חלקים. כל חלק יכול לקבל מידע מכל החלקים האחרים, גם הרחוקים ממנו. בחרו חלק וראו לאילו חלקים הוא נותן יותר תשומת לב.',
 };
 export default function NetworkGraph({ arch, inspection:i, pixels, labels }: Props) {
-  const [hidden,setHidden]=useState(0),[output,setOutput]=useState(0),[filter,setFilter]=useState(0),[cell,setCell]=useState(65),[query,setQuery]=useState(0),[head,setHead]=useState(0),[all,setAll]=useState(false);
+  const [pixel,setPixel]=useState(300),[hidden,setHidden]=useState(0),[output,setOutput]=useState(0),[filter,setFilter]=useState(0),[cell,setCell]=useState(65),[query,setQuery]=useState(0),[head,setHead]=useState(0),[all,setAll]=useState(false);
   const h = arch==='dense'?i.layers[1].values:arch==='cnn'?i.layers[2].values:[];
   const out = Math.min(output,labels.length-1);
   const hiddenPoints=seq(24).map(n=>({x:420+n%4*24,y:58+Math.floor(n/4)*32}));
@@ -75,8 +75,9 @@ export default function NetworkGraph({ arch, inspection:i, pixels, labels }: Pro
       {arch==='dense'&&<>
         <Caption x={104}>פיקסלים</Caption><Caption x={456}>24 נוירונים</Caption><Caption x={650}>תשובות</Caption>
         <Connections values={visible.map(n=>denseWeights[n])} points={visible.map(n=>inputPoints[n])} x={hiddenPoints[hidden].x} y={hiddenPoints[hidden].y}/>
+        {hiddenPoints.map((p,n)=>{const w=i.weights[0].values[pixel*24+n];return <line key={n} x1={inputPoints[pixel].x} y1={inputPoints[pixel].y} x2={p.x} y2={p.y} stroke={weightColor(w)} strokeWidth={.8+Math.min(2,Math.abs(w)*8)} strokeOpacity=".65"><title>{'משקל הפיקסל לנוירון '+(n+1)+': '+number(w)}</title></line>})}
         <Connections values={col(i.weights[1],out)} points={hiddenPoints} x={565} y={252}/>
-        <Tile values={pixels} side={SIZE} x={20} y={43} size={168} binary/>
+        <Tile values={pixels} side={SIZE} x={20} y={43} size={168} binary selected={pixel} onSelect={setPixel}/>
         <Hidden values={h} x={420} selected={hidden} onSelect={setHidden}/>
         <Arrow x1={505} x2={555} y={137}/><Outputs scores={i.scores} labels={labels} x={565} selected={out} onSelect={setOutput}/>
         <circle cx="565" cy="252" r="7" fill="#d58a2e"/><text x="579" y="256" fontSize="12" fill="#193c40">{labels[out]}</text>
@@ -107,9 +108,9 @@ export default function NetworkGraph({ arch, inspection:i, pixels, labels }: Pro
         <text x="368" y="242" fontSize="12" textAnchor="middle" fill="#546f71">כל חלק עובר גם חישובים נוספים לפני התשובה</text>
       </>}
     </svg></div>
-    {arch==='dense'&&<p className="graph-explain">כחול־ירוק: משקל חיובי. אדום: משקל שלילי. קו עבה: השפעה מספרית גדולה יותר בחישוב. עוצמת הצבע של התא מראה את הערך שהוא מוציא עכשיו. מוצגים גם כל החיבורים מ־24 הנוירונים לתשובה שבחרתם (הנקודה הכתומה למטה).</p>}
+    {arch==='dense'&&<p className="graph-explain">כחול־ירוק: משקל חיובי. אדום: משקל שלילי. קו עבה: משקל גדול יותר בערכו המוחלט. צבע הנוירון מראה את המספר שהוא מוציא עכשיו. לחצו גם על פיקסל: תוכלו לראות איך פיקסל אחד מחובר לכל 24 הנוירונים. הנקודה הכתומה למטה מציגה את החיבורים מכל הנוירונים לתשובה שבחרתם.</p>}
     {arch==='cnn'&&<p className="graph-explain">המסנן הנבחר מופעל שוב ושוב על חלונות בתמונה. התא שסימנתם במפה מכיל את התוצאה של החלון הכתום: <strong>{number(map[cell])}</strong>. בשלב הבא מקטינים את המפה באמצעות ממוצעים. זהו מבנה הרשת האמיתי; החצים בין הקבוצות מסמנים מעבר מידע, לא משקל בודד.</p>}
-    {arch==='transformer'&&<p className="graph-explain">חלק {query+1} מחלק את תשומת הלב שלו בין 16 החלקים. המשקל הגדול ביותר כרגע הוא לחלק {attention.indexOf(Math.max(...attention))+1}: <strong>{(Math.max(...attention)*100).toFixed(1)}%</strong>. ציירו משהו אחר וראו שהקווים משתנים גם בלי אימון. הקווים מראים את הערבוב בראש הקשב הנבחר, לא את כל החישובים או הסיבה להחלטה.</p>}
+    {arch==='transformer'&&<p className="graph-explain">חלק {query+1} מחלק את תשומת הלב שלו בין 16 החלקים. המשקל הגדול ביותר כרגע הוא לחלק {attention.indexOf(Math.max(...attention))+1}: <strong>{(Math.max(...attention)*100).toFixed(1)}%</strong>. ציירו משהו אחר וראו שהקווים משתנים גם בלי אימון. יש שני מנגנוני קשב שפועלים במקביל; אפשר לעבור ביניהם. צבע העיגול מראה את הגודל הממוצע של המספרים המייצגים את החלק. הקווים אינם הוכחה לסיבה שבגללה הרשת בחרה תשובה.</p>}
     {labels.length>6&&<p className="muted small">מוצגות שש תשובות לכל היותר; אפשר לבחור כל תשובה ברשימה.</p>}
   </section>;
 }
