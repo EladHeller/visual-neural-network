@@ -13,7 +13,7 @@ function learn(n:N,r:Rule){
 const fmt=(v:number)=>v.toFixed(2);
 export default function Neuron({next}:{next:()=>void}){
   const [rule,setRule]=useState<Rule>('and'),[n,setN]=useState<N>(initial),[probe,setProbe]=useState(3),[running,setRunning]=useState(false);
-  const [manual,setManual]=useState(false),[x1,setX1]=useState(1),[x2,setX2]=useState(1),[goal,setGoal]=useState(1);
+  const [manual,setManual]=useState(true),[x1,setX1]=useState(1),[x2,setX2]=useState(.5),[goal,setGoal]=useState(1);
   const x=manual?x1:examples[probe][0],y=manual?x2:examples[probe][1],t=manual?goal:target(rule,x,y),z=x*n.w1+y*n.w2+n.b,p=value(n,x,y),loss=(p-t)**2;
   useEffect(()=>{
     if(!running)return;
