@@ -1,57 +1,36 @@
-# Visual Neural Network (ANN Visualizer)
+# Neural Network Studio
 
-An interactive, browser-based neural network visualizer that allows users to draw, label, and train a real artificial neural network (ANN) in real-time.
+[Live GitHub Pages site](https://eladheller.github.io/visual-neural-network/)
 
-[**Live Demo**](https://eladheller.github.io/visual-neural-network/)
+An interactive, Hebrew-first, browser-only learning laboratory. The goal is understanding neural networks from the ground up, not production OCR and not a ranking of architectures.
 
-## Features
+## Learning paths
 
-- **Interactive Drawing Canvas**: Draw patterns or shapes on a high-resolution 50x50 grid.
-- **Feature Extraction**: Instead of raw pixels, the network uses the vector sum of each row and column (100 inputs) for better shape recognition and translation invariance.
-- **Real-time Training**: Train the network using Backpropagation and Gradient Descent directly in the browser.
-- **Live Visualization**: See the neural network's architecture, weights (line thickness/color), and activations (node brightness) update as it learns.
-- **Customizable Labels**: Add up to 5 custom labels to teach the network different patterns.
-- **Persistence**: Your training data, labels, and learned weights are automatically saved to `localStorage`.
-- **Detailed Architecture View**: Dive deep into the specific numerical values of every weight and bias in the network.
-- **Hebrew UI**: Designed with a right-to-left (RTL) interface for Hebrew speakers.
+- **Foundations:** manipulate two inputs, weights and a bias, calculate a sigmoid, squared error, gradients and perform a genuine gradient-descent update.
+- **Dense:** 24×24 binary pixels, flatten to 576 inputs, 24 hidden ReLU units, classifier. Inspect a selected neuron's actual weight map, activation, weighted sum and bias.
+- **CNN:** eight shared 3×3 kernels (stride 2, padding 1), ReLU, 2×2 average pooling, dense classifier. Select a filter and an output cell to see its input patch, products and exact result.
+- **Transformer:** 16 non-overlapping 6×6 patches, 16-dimensional learned embeddings and positions, two eight-dimensional Q/K/V heads, scaled dot-product self-attention, residuals and layer normalization, per-token FFN, then a flattened classifier. Inspect the actual attention matrices, individual Q/K/V values and a query/key score. This is a deliberately tiny vision encoder, not a GPT language model.
 
-## Tech Stack
+All three models train **all** parameters, including kernels, embeddings and attention projections. The TypeScript matrix tape implements reverse-mode automatic differentiation, with an Adam optimizer and either categorical cross-entropy or independent sigmoid binary cross-entropy. No inference service, model download, external ML library or cloud training is needed.
 
-- **Framework**: [React 19](https://react.dev/)
-- **Language**: [TypeScript](https://www.typescriptlang.org/)
-- **Bundler**: [Vite](https://vitejs.dev/)
-- **Styling**: [Tailwind CSS 4](https://tailwindcss.com/)
-- **Deployment**: GitHub Pages
+## Experiments
 
-## How it Works
+Six tasks: geometric shape classification, two distant symbols (same/different), multi-label shape presence, Hebrew alphabet including final forms, Latin uppercase alphabet, and ordered pairs from three Hebrew letters. The last task classifies nine fixed two-character sequences, not arbitrary words or variable-length OCR.
 
-1. **Feedforward**: Your drawing is sampled on a 50x50 grid. The network calculates the sum of each row (50) and each column (50), creating a 100-length feature vector. These signals pass through the hidden layer, are multiplied by weights, and transformed by activation functions (Sigmoid) to produce a prediction at the output layer.
-2. **Backpropagation**: When you label a drawing, the network calculates the error (Mean Squared Error) between its prediction and the target. It then propagates this error backward to determine how much each weight contributed to the mistake.
-3. **Weight Update**: The network slightly adjusts every weight to minimize the error for the next iteration. Over hundreds of iterations, it "learns" to recognize your specific drawing style.
+Choose 5, 30 or 80 generated examples per class/stratum; actual counts can be lower if rasterized samples collide. Data use fixed seeds and distinct train/test images, with the same test split across dataset sizes. Letter data use local browser fonts and varied geometry; font fallback can make different font families render identically, so these are not a handwritten OCR benchmark. The blank multilabel example is included once in training only. Users can draw, label and append their own samples to either split.
 
-## Local Development
+Training can run in steps or bounded epochs and can be paused. Inspect the latest training step, actual loss and gradient norm, training/test loss history and held-out accuracy. Compare the three architectures optionally on the same base dataset; custom samples are local to each experiment and make that comparison uncontrolled. Model and data sessions are kept in memory while visiting the studio; reload resets them.
 
-1. **Clone the repository**:
-   ```bash
-   git clone https://github.com/EladHeller/visual-neural-network.git
-   cd visual-neural-network
-   ```
+The original 50×50, 102-feature Dense lab is still available through the link above the new UI. Its localStorage data and existing bilingual interface are retained.
 
-2. **Install dependencies**:
-   ```bash
-   npm install
-   ```
+## Development
 
-3. **Start the development server**:
-   ```bash
-   npm run dev
-   ```
+```sh
+npm install
+npm run dev
+npm run lint
+npm test
+npm run build
+```
 
-4. **Build for production**:
-   ```bash
-   npm run build
-   ```
-
-## License
-
-MIT
+Tests verify forward shapes, learning, finite-difference gradients in every parameter tensor, attention normalization/content dependence, shared kernels, dataset reproducibility and train/test disjointness. The UI and browser font rasterization still need visual browser testing; tests do not guarantee accuracy on arbitrary handwriting. Training times depend on the device and dataset.
