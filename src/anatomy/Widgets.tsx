@@ -51,7 +51,7 @@ export function History({points}:{points:Metric[]}){
 }
 function GridNumbers({values,side,signed=false}:{values:number[];side:number;signed?:boolean}){
   const max=Math.max(.001,...values.map(Math.abs));
-  return <div className="an-number-grid" dir="ltr" style={{gridTemplateColumns:'repeat('+side+',1fr)'}}>{values.map((v,n)=><span key={n} style={{background:v<0&&signed?'rgba(181,75,55,'+(.07+.35*Math.abs(v)/max)+')':'rgba(49,85,162,'+(.04+.28*Math.abs(v)/max)+')'}}>{n2(v)}</span>)}</div>;
+  return <span className="an-number-grid" dir="ltr" style={{gridTemplateColumns:'repeat('+side+',1fr)'}}>{values.map((v,n)=><span key={n} style={{background:v<0&&signed?'rgba(181,75,55,'+(.07+.35*Math.abs(v)/max)+')':'rgba(49,85,162,'+(.04+.28*Math.abs(v)/max)+')'}}>{n2(v)}</span>)}</span>;
 }
 export function FocusPanel({view:v,focus,onFocus}:{view:View;focus:Focus;onFocus:(f:Focus)=>void}){
   const i=v.inspection,arch=v.arch;
@@ -82,5 +82,13 @@ export function FocusPanel({view:v,focus,onFocus}:{view:View;focus:Focus;onFocus
 export function FocusControls({view,focus,onFocus}:{view:View;focus:Focus;onFocus:(f:Focus)=>void}){
   const choices=view.arch==='transformer'?16:view.arch==='cnn'?8:24;
   const kind=view.arch==='transformer'?'token':view.arch==='cnn'?'filter':'hidden';
-  return <div className="an-focus-controls"><button className="an-all" aria-pressed={focus.kind==='all'} onClick={()=>onFocus({kind:'all',index:0})}>כל הרשת</button><span>{view.arch==='transformer'?'חלק בתמונה':view.arch==='cnn'?'מסנן':'נוירון'}</span><div className="an-focus-buttons">{seq(choices).map(n=><button key={n} aria-label={(kind==='token'?'חלק ':kind==='filter'?'מסנן ':'נוירון ')+(n+1)} aria-pressed={focus.kind===kind&&focus.index===n} onClick={()=>onFocus({kind,index:n})}>{n+1}</button>)}</div></div>;
+  const hidden=view.arch==='dense'?view.inspection.layers[1].values:view.arch==='cnn'?view.inspection.layers[2].values:[];
+  return <div className="an-focus-controls"><button className="an-all" aria-pressed={focus.kind==='all'} onClick={()=>onFocus({kind:'all',index:0})}>כל הרשת</button><span>{view.arch==='transformer'?'חלק בתמונה':view.arch==='cnn'?'מסנן':'נוירון'}</span><div className="an-focus-buttons">{seq(choices).map(n=>{
+    const values=view.arch==='cnn'?col(view.inspection.weights[0],n):view.arch==='transformer'?seq(36).map(j=>view.image[(Math.floor(n/4)*6+Math.floor(j/6))*SIZE+n%4*6+j%6]):[];
+    const side=view.arch==='cnn'?3:6,max=Math.max(.001,...values.map(Math.abs));
+    return <button key={n} aria-label={(kind==='token'?'חלק ':kind==='filter'?'מסנן ':'נוירון ')+(n+1)} aria-pressed={focus.kind===kind&&focus.index===n} onClick={()=>onFocus({kind,index:n})}>
+      {values.length>0?<svg className="an-focus-mini" viewBox={'0 0 '+side+' '+side} aria-hidden="true">{values.map((v,j)=><rect key={j} x={j%side} y={Math.floor(j/side)} width=".94" height=".94" fill={view.arch==='transformer'?(v?'#263343':'#fcfaf4'):(v<0?'#b54b37':'#3155a2')} opacity={view.arch==='transformer'?1:.08+.9*Math.abs(v)/max}/>)}</svg>:<span className="an-focus-dot" style={{background:'rgba(49,85,162,'+(.1+.8*Math.max(0,hidden[n])/(1+Math.max(0,hidden[n])))+')'}}/>}
+      {n+1}
+    </button>;
+  })}</div></div>;
 }
