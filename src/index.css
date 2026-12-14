@@ -208,3 +208,17 @@ body{display:block!important;background:#edf3f1!important}
 .studio .hero {grid-template-columns:1fr}
 .studio .metrics strong {font-size:clamp(1.2rem,2.4vw,1.55rem)}
 @media(max-width:650px){.network-svg{min-width:620px}.graph-scroll{padding:.25rem}}
+
+.studio .session-actions{display:flex;flex-wrap:wrap;gap:.8rem 1.5rem;align-items:center;justify-content:space-between}
+.studio .session-actions .draw-tools{margin:0}
+.studio .session-actions h2{font-size:1.4rem}
+.studio .session-actions p{font-size:.9rem;margin-top:.25rem}
+.live-workspace{grid-template-columns:minmax(235px,.75fr) minmax(0,2fr)}
+.live-workspace .training{grid-column:1/-1}
+.live-workspace .live-network{align-self:stretch}
+.live-workspace .live-network .draw-tools{font-size:.8rem}
+.live-workspace .live-network .draw-tools label{font-size:.8rem}
+.live-workspace .live-network select{padding:.25rem}
+.live-workspace .network-svg{min-width:650px}
+.live-workspace .predictions{max-height:200px}
+@media(max-width:900px){.live-workspace{grid-template-columns:minmax(0,1fr)}.live-workspace .training{grid-column:auto}.live-workspace .network-svg{min-width:650px}}
