@@ -34,15 +34,14 @@ try{
   await page.locator('.an-neuron-svg').waitFor();
   await train();
   await page.screenshot({path:'browser-screenshots/neuron.png',fullPage:true});
-  for(const title of ['שני המתגים דולקים','לפחות מתג אחד דולק','בדיוק מתג אחד דולק']){
-    await page.locator('.an-neuron-layout .an-rail button').filter({hasText:title}).click();
-    assert.equal(await page.locator('.an-rule-example').count(),4);
-    await page.locator('.an-rule-example').nth(1).click();
-    assert.equal(await page.locator('.an-rule-example').nth(1).getAttribute('aria-pressed'),'true');
-    await train();
-  }
-  await page.getByRole('heading',{name:'למה האימון לא מספיק?'}).waitFor();
-  await page.screenshot({path:'browser-screenshots/neuron-rule.png',fullPage:true});
+  await page.getByRole('button',{name:'תשובה רצויה 0',exact:true}).click();
+  const loss=page.locator('.an-neuron-layout .an-big');
+  const beforeLoss=Number(await loss.innerText());
+  await page.getByRole('button',{name:'צעד אחד',exact:true}).click();
+  assert(Number(await loss.innerText())<beforeLoss,'one step should reduce error for the selected example');
+  await page.getByRole('button',{name:'איפוס',exact:true}).click();
+  assert.equal(await page.locator('.an-training [role=status]').innerText(),'0 צעדים');
+  assert.equal(await page.locator('.an-rule-example').count(),0);
   for(const [name,key,focus,heading] of [
     ['Dense','dense','נוירון 1','בתוך נוירון 1'],
     ['CNN','cnn','מסנן 1','מסנן 1 על חלון אחד'],
