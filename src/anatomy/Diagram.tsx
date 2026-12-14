@@ -22,6 +22,7 @@ function circle(c:CanvasRenderingContext2D,p:XY,r:number,value:number,chosen=fal
   c.beginPath();c.arc(p.x,p.y,r,0,Math.PI*2);c.fill();c.stroke();
 }
 function tile(c:CanvasRenderingContext2D,values:number[],side:number,x:number,y:number,size:number,signed=false,maximum=1){
+  c.fillStyle=PAPER;c.fillRect(x,y,size,size);
   const d=size/side;values.forEach((v,n)=>{c.fillStyle=alpha(signed?hex(v):BLUE,.025+.95*clamp(Math.abs(v)/maximum));c.fillRect(x+n%side*d,y+Math.floor(n/side)*d,d-.25,d-.25);});
   c.strokeStyle='#b9b5aa';c.lineWidth=.6;c.strokeRect(x,y,size,size);
 }
@@ -30,7 +31,7 @@ function edgeBatch(c:CanvasRenderingContext2D,edges:{a:XY;b:XY;w:number;active:b
   const buckets=new Map<string,{color:string;weight:number;lines:typeof edges}>();
   for(const e of edges){const level=Math.min(5,Math.floor(Math.abs(e.w)/Math.max(scale,1e-9)*6)),high=!focused||e.active;
     const key=(e.w>=0?'p':'n')+level+(high?'h':'l');let bucket=buckets.get(key);
-    if(!bucket){bucket={color:alpha(hex(e.w),high?(focused?.28+level*.11:.06+level*.052):.015+level*.009),weight:high?.42+level*(focused?.38:.12):.32,lines:[]};buckets.set(key,bucket);}bucket.lines.push(e);
+    if(!bucket){bucket={color:alpha(hex(e.w),high?(focused?.28+level*.11:.08+level*.06):.015+level*.009),weight:high?.42+level*(focused?.38:.12):.32,lines:[]};buckets.set(key,bucket);}bucket.lines.push(e);
   }
   for(const b of buckets.values()){c.strokeStyle=b.color;c.lineWidth=b.weight;c.beginPath();for(const e of b.lines){c.moveTo(e.a.x,e.a.y);c.lineTo(e.b.x,e.b.y);}c.stroke();}
 }
