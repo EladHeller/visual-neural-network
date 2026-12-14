@@ -131,7 +131,7 @@ export function dataset(task: Task, perClass: number, seed = 721) {
       }
     }
   };
-  fill(train, perClass, rng, false); fill(test, 10, testRng, true);
+  fill(test, 10, testRng, true); fill(train, perClass, rng, false);
   return { train: shuffle(train, rng), test: shuffle(test, testRng) };
 }
 export function targetName(task: Task, target: number[]) {
