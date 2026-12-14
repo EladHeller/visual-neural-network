@@ -260,20 +260,22 @@ export class Network {
     return { scores, layers, attention, weights: names.map(n => this.parameters.get(n)!.view(n)), parameters: this.parameterCount() };
   }
   parameterCount() { return Array.from(this.parameters.values()).reduce((n, p) => n + p.v.length, 0); }
-  private lossFrom(logits: Tensor, scores: number[], target: number[]) {
+  private lossFrom(logits: Tensor, target: number[]) {
     if (this.objective === 'multi') {
       return target.reduce((s, y, i) => s + Math.max(logits.v[i], 0) - logits.v[i] * y + Math.log1p(Math.exp(-Math.abs(logits.v[i]))), 0) / target.length;
     }
-    return -target.reduce((s, y, i) => s + y * Math.log(Math.max(scores[i], 1e-15)), 0);
+    const max = Math.max(...logits.v);
+    const logSumExp = max + Math.log(logits.v.reduce((sum, z) => sum + Math.exp(z - max), 0));
+    return logSumExp - target.reduce((sum, y, i) => sum + y * logits.v[i], 0);
   }
   loss(example: Example) {
-    const { logits, scores } = this.forward(example.pixels);
-    return this.lossFrom(logits, scores, example.target);
+    const { logits } = this.forward(example.pixels);
+    return this.lossFrom(logits, example.target);
   }
   gradient(example: Example) {
     for (const p of this.parameters.values()) p.g.fill(0);
     const { t, logits, scores } = this.forward(example.pixels);
-    const loss = this.lossFrom(logits, scores, example.target);
+    const loss = this.lossFrom(logits, example.target);
     const factor = this.objective === 'multi' ? 1 / this.classes : 1;
     for (let i = 0; i < scores.length; i++) logits.g[i] = (scores[i] - example.target[i]) * factor;
     t.backward();
