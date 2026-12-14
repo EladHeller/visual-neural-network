@@ -82,6 +82,18 @@ export class NeuralNetwork {
 
       const gradients = layerZs.map((z, idx) => errors[idx] * this.sigmoidDerivative(z));
 
+      // Backpropagate using the weights from the forward pass, before updating them.
+      // Otherwise earlier layers receive gradients based on already-mutated weights.
+      let nextErrors: number[] | null = null;
+      if (i > 0) {
+        nextErrors = new Array(prevActivations.length).fill(0);
+        for (let j = 0; j < currentWeights.length; j++) {
+          for (let k = 0; k < currentWeights[j].length; k++) {
+            nextErrors[k] += currentWeights[j][k] * gradients[j];
+          }
+        }
+      }
+
       // Update weights and biases
       for (let j = 0; j < currentWeights.length; j++) {
         for (let k = 0; k < currentWeights[j].length; k++) {
@@ -90,16 +102,7 @@ export class NeuralNetwork {
         currentBiases[j] -= this.learningRate * gradients[j];
       }
 
-      // Propagate error to previous layer
-      if (i > 0) {
-        const nextErrors: number[] = new Array(prevActivations.length).fill(0);
-        for (let j = 0; j < currentWeights.length; j++) {
-          for (let k = 0; k < currentWeights[j].length; k++) {
-            nextErrors[k] += currentWeights[j][k] * gradients[j];
-          }
-        }
-        errors = nextErrors;
-      }
+      if (nextErrors) errors = nextErrors;
     }
   }
 
