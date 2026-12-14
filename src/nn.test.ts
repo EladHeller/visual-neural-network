@@ -41,7 +41,7 @@ describe('NeuralNetwork', () => {
     expect(loss).toBeGreaterThanOrEqual(0);
   });
 
-  it('should decrease loss over multiple training steps (XOR-ish)', () => {
+  it('should decrease average loss on a deterministic binary classification dataset', () => {
     // A simple problem: if first input is 1, output should be 1.
     const trainingData = [
       { input: [1, 0], target: [1] },
@@ -50,7 +50,10 @@ describe('NeuralNetwork', () => {
       { input: [0, 1], target: [0] },
     ];
     
-    const initialLoss = nn.train(trainingData[0].input, trainingData[0].target);
+    nn.weights = [[[0.4, -0.2], [-0.3, 0.1]], [[0.2, -0.2]]];
+    nn.biases = [[0.1, -0.1], [0]];
+    const averageLoss = () => trainingData.reduce((sum, sample) => sum + (nn.feedForward(sample.input)[0] - sample.target[0]) ** 2, 0) / trainingData.length;
+    const initialLoss = averageLoss();
     
     // Train for 500 iterations
     for (let i = 0; i < 500; i++) {
@@ -59,7 +62,7 @@ describe('NeuralNetwork', () => {
       });
     }
     
-    const finalLoss = nn.train(trainingData[0].input, trainingData[0].target);
+    const finalLoss = averageLoss();
     expect(finalLoss).toBeLessThan(initialLoss);
   });
 
