@@ -1,4 +1,4 @@
-import { chromium } from 'playwright';
+import { chromium } from '../.browser-test/node_modules/playwright/index.mjs';
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 
