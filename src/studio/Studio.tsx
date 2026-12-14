@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
-import { Network, SIZE, random, correct } from './network';
+import { Network, SIZE, random, correct, parameterCount } from './network';
 import type { Architecture, Example, Inspection, MatrixView } from './network';
 import { TASKS, taskById, dataset, blank, targetName } from './data';
 import type { Task, TaskId } from './data';
@@ -35,8 +35,9 @@ function create(arch: Architecture, taskId: TaskId, count: number): Session {
 function evaluate(s: Session) {
   let hits = 0, loss = 0;
   for (const e of s.test) {
-    hits += Number(correct(s.model.predict(e.pixels), e.target, s.task.objective));
-    loss += s.model.loss(e);
+    const result = s.model.evaluate(e);
+    hits += Number(correct(result.scores, e.target, s.task.objective));
+    loss += result.loss;
   }
   return { accuracy: hits / Math.max(1, s.test.length), testLoss: loss / Math.max(1, s.test.length) };
 }
@@ -64,7 +65,7 @@ function snapshot(s: Session, all: Map<string, Session>): View {
     comparison: (Object.keys(ARCH) as Architecture[]).map(arch => {
       const other = all.get(keyFor(arch, s.task.id, s.count));
       return { arch, epoch: other?.epoch ?? 0, accuracy: other?.history.at(-1)?.accuracy ?? null,
-        parameters: other?.model.parameterCount() ?? new Network(arch, s.task.labels.length, s.task.objective).parameterCount() };
+        parameters: other?.model.parameterCount() ?? parameterCount(arch, s.task.labels.length) };
     }) };
 }
 function heatColor(value: number, max: number, signed: boolean) {
@@ -145,22 +146,32 @@ function vectorChannel(m: MatrixView, col: number) { return Array.from({ length:
 function NumberRow({ values }: { values: number[] }) { return <div className="numbers" dir="ltr">{values.map((v, i) => <span key={i}>{v.toFixed(3)}</span>)}</div>; }
 
 function Inspector({ view }: { view: View }) {
-  const [channel, setChannel] = useState(0), [query, setQuery] = useState(0), [head, setHead] = useState(0), [layerIndex, setLayerIndex] = useState(0);
+  const [channel, setChannel] = useState(0), [query, setQuery] = useState(0), [head, setHead] = useState(0), [layerIndex, setLayerIndex] = useState(0), [cell, setCell] = useState(65), [keyToken, setKeyToken] = useState(1);
+  const [weightIndex, setWeightIndex] = useState(0);
   const i = view.inspection, selected = i.layers[layerIndex] ?? i.layers[0];
+  const weights = vectorChannel(i.weights[0], channel);
+  const bias = i.biases[0]?.values[channel] ?? 0;
+  const patch = view.arch === 'cnn' ? Array.from({length:9},(_,n)=>{const y=Math.floor(cell/12)*2+Math.floor(n/3)-1,x=cell%12*2+n%3-1;return x>=0&&x<SIZE&&y>=0&&y<SIZE?view.pixels[y*SIZE+x]:0;}) : [];
+  const denseZ = view.arch === 'dense' ? weights.reduce((sum,w,n)=>sum+w*view.pixels[n],bias) : 0;
+  const convZ = view.arch === 'cnn' ? weights.reduce((sum,w,n)=>sum+w*patch[n],bias) : 0;
+  const q = i.layers.find(l=>l.name==='Q'+(head+1));
+  const k = i.layers.find(l=>l.name==='K'+(head+1));
+  const dot = q&&k ? q.values.slice(query*q.cols,(query+1)*q.cols).reduce((sum,v,n)=>sum+v*k.values[keyToken*k.cols+n],0) : 0;
+  const selectedWeight = i.weights[weightIndex] ?? i.weights[0];
   return <section className="panel inspector"><div className="section-head"><div><span className="eyebrow">03 / בתוך הרשת</span><h2>מה הרשת מחשבת?</h2></div><span className="tag">{i.parameters.toLocaleString()} פרמטרים נלמדים</span></div>
     <div className="pipeline" dir="ltr">{ARCH[view.arch].flow.map((s, index) => <div key={s}><span>{index + 1}</span>{s}</div>)}</div>
     <p>{ARCH[view.arch].idea}</p><code className="formula" dir="ltr">{ARCH[view.arch].formula}</code>
     {view.arch === 'dense' && <><label>נוירון נסתר <select value={channel} onChange={e => setChannel(Number(e.target.value))}>{Array.from({length:24}, (_, n) => <option key={n} value={n}>{n + 1}</option>)}</select></label>
-      <div className="visual-grid"><div><h3>משקלים של הנוירון</h3><Heat values={vectorChannel(i.weights[0], channel)} rows={SIZE} cols={SIZE} signed name="מפת משקלים" /><p className="muted">ירוק חיובי, אדום שלילי. עובי הצבע הוא גודל יחסי.</p></div><div><h3>הפעלת 24 נוירונים</h3><Heat values={i.layers[1].values} rows={4} cols={6} selected={channel} name="הפעלות" onSelect={setChannel}/><p>הפעלת הנוירון הנבחר: <strong dir="ltr">{i.layers[1].values[channel].toFixed(4)}</strong></p></div></div></>}
+      <div className="visual-grid"><div><h3>משקלים של הנוירון</h3><Heat values={vectorChannel(i.weights[0], channel)} rows={SIZE} cols={SIZE} signed name="מפת משקלים" /><p className="muted">ירוק חיובי, אדום שלילי. עובי הצבע הוא גודל יחסי.</p></div><div><h3>הפעלת 24 נוירונים</h3><Heat values={i.layers[1].values} rows={4} cols={6} selected={channel} name="הפעלות" onSelect={setChannel}/><p>הפעלת הנוירון הנבחר: <strong dir="ltr">{i.layers[1].values[channel].toFixed(4)}</strong></p><p dir="ltr">Σ(xᵢwᵢ) + b = {(denseZ-bias).toFixed(4)} + {bias.toFixed(4)} = {denseZ.toFixed(4)}</p><p dir="ltr">ReLU(z) = {Math.max(0,denseZ).toFixed(4)}</p></div></div></>}
     {view.arch === 'cnn' && <><label>פילטר <select value={channel} onChange={e => setChannel(Number(e.target.value))}>{Array.from({length:8}, (_, n) => <option key={n} value={n}>{n + 1}</option>)}</select></label>
-      <div className="visual-grid three"><div><h3>Kernel · 3×3</h3><Heat values={vectorChannel(i.weights[0], channel)} rows={3} cols={3} signed name="משקלי הפילטר" /><NumberRow values={vectorChannel(i.weights[0], channel)}/></div><div><h3>Feature map · 12×12</h3><Heat values={vectorChannel(i.layers[0], channel)} rows={12} cols={12} name="מפת הפעלה" /></div><div><h3>Pooling · 6×6</h3><Heat values={vectorChannel(i.layers[1], channel)} rows={6} cols={6} name="מפת איגום" /></div></div><p className="muted">ה־Kernel הוא 9 משקלים נלמדים ועוד bias. בכל חלון מחשבים מכפלות וסכום עם אותם משקלים. מפת התגובה נמדדת על הציור הנוכחי.</p></>}
+      <div className="visual-grid three"><div><h3>Kernel · 3×3</h3><Heat values={vectorChannel(i.weights[0], channel)} rows={3} cols={3} signed name="משקלי הפילטר" /><NumberRow values={vectorChannel(i.weights[0], channel)}/></div><div><h3>Feature map · 12×12</h3><Heat values={vectorChannel(i.layers[0], channel)} rows={12} cols={12} name="מפת הפעלה" selected={cell} onSelect={setCell} /></div><div><h3>Pooling · 6×6</h3><Heat values={vectorChannel(i.layers[1], channel)} rows={6} cols={6} name="מפת איגום" /></div></div><div className="calc-detail"><h3>לחצו על תא במפת התכונות: איך חושב הערך הזה?</h3><label>שורה <select value={Math.floor(cell/12)} onChange={e=>setCell(Number(e.target.value)*12+cell%12)}>{Array.from({length:12},(_,n)=><option key={n} value={n}>{n}</option>)}</select> עמודה <select value={cell%12} onChange={e=>setCell(Math.floor(cell/12)*12+Number(e.target.value))}>{Array.from({length:12},(_,n)=><option key={n} value={n}>{n}</option>)}</select></label><div className="visual-grid three"><div><h3>Input patch</h3><Heat values={patch} rows={3} cols={3} name="חלון הקלט" fixedMax={1}/></div><div><h3>Products</h3><Heat values={patch.map((p,n)=>p*weights[n])} rows={3} cols={3} name="מכפלות פיקסל ומשקל" signed/></div><div><h3>Sum + ReLU</h3><p dir="ltr">Σ = {(convZ-bias).toFixed(4)}</p><p dir="ltr">bias = {bias.toFixed(4)}</p><p dir="ltr">ReLU({convZ.toFixed(4)}) = {Math.max(0,convZ).toFixed(4)}</p></div></div></div><p className="muted">ה־Kernel הוא 9 משקלים נלמדים ועוד bias. בכל חלון מחשבים מכפלות וסכום עם אותם משקלים. מפת התגובה נמדדת על הציור הנוכחי.</p></>}
     {view.arch === 'transformer' && <><div className="draw-tools"><label>ראש Attention <select value={head} onChange={e => setHead(Number(e.target.value))}><option value={0}>1</option><option value={1}>2</option></select></label><label>טלאי שואל <select value={query} onChange={e => setQuery(Number(e.target.value))}>{Array.from({length:16},(_, n) => <option key={n} value={n}>{n + 1}</option>)}</select></label></div>
       <div className="visual-grid three"><div><h3>הקלט מחולק ל־16</h3><div className="patch-overlay"><Mini pixels={view.pixels}/><div className="patch-grid" dir="ltr">{Array.from({length:16},(_,n)=><button key={n} className={query===n?'active':''} onClick={()=>setQuery(n)} aria-label={'טלאי '+(n+1)}>{n+1}</button>)}</div></div></div>
       <div><h3>כל הקשרים · 16×16</h3><Heat values={i.attention[head].values} rows={16} cols={16} name="מטריצת Attention; שורה היא query, עמודה היא key" onSelect={n=>setQuery(Math.floor(n/16))}/><p className="small muted">שורה = טלאי שואל, עמודה = טלאי יעד.</p></div>
-      <div><h3>לאן טלאי {query+1} מתייחס?</h3><Heat values={i.attention[head].values.slice(query*16,query*16+16)} rows={4} cols={4} selected={query} name="משקלי הקשב של הטלאי הנבחר" /><p className="small muted">סכום המשקלים בשורה הוא 1.</p></div></div>
+      <div><h3>לאן טלאי {query+1} מתייחס?</h3><Heat values={i.attention[head].values.slice(query*16,query*16+16)} rows={4} cols={4} selected={keyToken} onSelect={setKeyToken} name="משקלי הקשב של הטלאי הנבחר" /><p className="small muted">סכום המשקלים בשורה הוא 1.</p></div></div>
       {['Q','K','V'].map(part=>{const m=i.layers.find(l=>l.name===part+(head+1))!;return <div key={part} className="qkv"><strong dir="ltr">{part} · token {query+1}</strong><NumberRow values={m.values.slice(query*m.cols,(query+1)*m.cols)}/></div>})}
-      <p className="muted">Q הוא וקטור השאילתה, K מייצג את המפתח, V את המידע שנאסף. משקלי Q/K/V נלמדים; מטריצת Attention מחושבת מהקלט בכל הרצה.</p></>}
-    <details><summary>חקר שכבות וערכים מספריים</summary><label>שכבה <select value={layerIndex} onChange={e=>setLayerIndex(Number(e.target.value))}>{i.layers.map((l,n)=><option key={n} value={n}>{l.name} ({l.rows}×{l.cols})</option>)}</select></label><p dir="ltr">{selected.name} · {selected.rows} × {selected.cols}</p><NumberRow values={selected.values.slice(0,48)}/>{selected.values.length>48&&<p className="muted">מוצגים 48 הערכים הראשונים מתוך {selected.values.length}.</p>}</details>
+      <div className="calc-detail"><label>טלאי מפתח <select value={keyToken} onChange={e=>setKeyToken(Number(e.target.value))}>{Array.from({length:16},(_,n)=><option key={n} value={n}>{n+1}</option>)}</select></label><NumberRow values={k?.values.slice(keyToken*k.cols,(keyToken+1)*k.cols)??[]}/><p dir="ltr">Q · K = {dot.toFixed(4)}; scaled = {(dot/Math.sqrt(8)).toFixed(4)}</p><p dir="ltr">softmax score = {i.attention[head].values[query*16+keyToken].toFixed(5)}</p><p className="muted">ה־softmax מנרמל את ציוני כל 16 המפתחות בשורה; לאחר מכן מחשבים ממוצע משוקלל של וקטורי V.</p></div><p className="muted">Q הוא וקטור השאילתה, K מייצג את המפתח, V את המידע שנאסף. משקלי Q/K/V נלמדים; מטריצת Attention מחושבת מהקלט בכל הרצה.</p></>}
+    <details><summary>חקר שכבות וערכים מספריים</summary><label>שכבה <select value={layerIndex} onChange={e=>setLayerIndex(Number(e.target.value))}>{i.layers.map((l,n)=><option key={n} value={n}>{l.name} ({l.rows}×{l.cols})</option>)}</select></label><p dir="ltr">{selected.name} · {selected.rows} × {selected.cols}</p><NumberRow values={selected.values.slice(0,48)}/>{selected.values.length>48&&<p className="muted">מוצגים 48 הערכים הראשונים מתוך {selected.values.length}.</p>}<label>מטריצת פרמטרים <select value={weightIndex} onChange={e=>setWeightIndex(Number(e.target.value))}>{i.weights.map((w,n)=><option key={n} value={n}>{w.name} ({w.rows}×{w.cols})</option>)}</select></label><NumberRow values={selectedWeight.values.slice(0,48)}/><p className="muted">מוצגים עד 48 משקלים מתוך {selectedWeight.values.length}.</p></details>
     <p className="experiment"><strong>נסו בעצמכם:</strong> {ARCH[view.arch].experiment}</p>
   </section>;
 }
@@ -238,14 +249,14 @@ export default function Studio() {
         <section className="panel dataset-panel"><div className="section-head"><div><span className="eyebrow">01 / נתונים</span><h2>בחרו ניסוי</h2></div><span className="tag">הכל רץ בדפדפן</span></div>
           <div className="task-grid">{TASKS.map(t=><button key={t.id} disabled={running} className={taskId===t.id?'task active':'task'} onClick={()=>open(page,t.id)}><strong>{t.title}</strong><span>{t.description}</span></button>)}</div>
           <div className="draw-tools"><label>דוגמאות לכל סוג <select disabled={running} value={count} onChange={e=>open(page,taskId,Number(e.target.value))}><option value={5}>5 · מעט</option><option value={30}>30 · רגיל</option><option value={80}>80 · מורחב</option></select></label><span className="tag">{view.trainCount} אימון</span><span className="tag">{view.testCount} בדיקה</span></div>
-          <p className="muted small">דוגמאות סינתטיות עם Seed קבוע, סט בדיקה נפרד ללא כפילות פיקסלים. באותיות משתמשים בפונטים מקומיים, לא במאגר כתב יד. מספר הדוגמאות בפועל עשוי להיות קטן יותר אם ציורים חוזרים.</p>
+          <p className="muted small">דוגמאות סינתטיות עם Seed קבוע, סט בדיקה נפרד ללא כפילות פיקסלים. באותיות משתמשים בפונטים מקומיים, לא במאגר כתב יד. מספר הדוגמאות בפועל עשוי להיות קטן יותר אם ציורים חוזרים. במשימת ריבוי צורות, ציור ריק נכלל פעם אחת באימון ולא בסט הבדיקה.</p>
           <h3>בחרו ציור מתוך סט הבדיקה</h3><div className="samples">{view.previews.map((e,n)=><button key={n} className="sample" onClick={()=>chooseProbe(e.pixels,e.target)}><Mini pixels={e.pixels}/><small>{targetName(view.task,e.target)}</small></button>)}</div>
         </section>
         <div className="workspace-grid"><section className="panel"><span className="eyebrow">02 / קלט וחיזוי</span><h2>נסו את הרשת</h2>
           <Drawing pixels={view.pixels} onPaint={paint}/><div className="draw-tools"><button onClick={()=>chooseProbe(blank(),null)}>נקה ציור</button><button onClick={()=>chooseProbe(view.previews[Math.floor(Math.random()*view.previews.length)]?.pixels??blank(),null)}>דוגמה אקראית</button></div>
           <p className="expected">{view.expected?'תשובה ידועה: '+targetName(view.task,view.expected):'ציור חופשי · אין תווית ידועה'}</p>
           <div className="predictions">{view.task.labels.map((name,n)=>({name,n,score:view.inspection.scores[n]})).sort((a,b)=>b.score-a.score).map(({name,n,score})=><div className="prediction" key={n}><span>{name}</span><div className="bar"><i style={{width:(score*100)+'%'}}/></div><strong dir="ltr">{(score*100).toFixed(1)}%</strong></div>)}</div>
-          <p className="small muted">{view.task.objective==='multi'?'Sigmoid: כל תווית עצמאית. סף בחירה 50%.':'Softmax: ההסתברויות מסתכמות ב־100%. גם מודל לא מאומן מחזיר התפלגות.'}</p>
+          <p className="small muted">{view.task.objective==='multi'?'Sigmoid: כל תווית עצמאית. סף בחירה 50%; דיוק הבדיקה דורש שכל התוויות יתאימו בדיוק.':'Softmax: ההסתברויות מסתכמות ב־100%. גם מודל לא מאומן מחזיר התפלגות.'}</p>
           <details><summary>הוספת דוגמה משלכם</summary><div className="labels">{view.task.labels.map((name,n)=><button key={n} className={target[n]?'chosen':''} aria-pressed={Boolean(target[n])} onClick={()=>setTarget(prev=>view.task.objective==='single'?prev.map((_,j)=>Number(j===n)):prev.map((v,j)=>j===n?1-v:v))}>{name}</button>)}</div>
           <div className="draw-tools"><button disabled={running} onClick={()=>addExample('train')}>הוסף לאימון</button><button disabled={running} onClick={()=>addExample('test')}>הוסף לבדיקה</button></div><p role="status" className="muted">{notice}</p></details>
         </section>
