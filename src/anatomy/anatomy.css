@@ -148,3 +148,5 @@
 @media(prefers-reduced-motion:reduce){.anatomy *{transition:none!important}}
 
 .an-focus-buttons button{display:flex;align-items:center;gap:3px}.an-focus-mini{width:14px;height:14px;display:block;flex:none}.an-focus-dot{display:inline-block;width:8px;height:8px;border:1px solid var(--blue);border-radius:50%}@media(max-width:650px){.an-focus-mini{width:20px;height:20px}.an-focus-buttons button{gap:4px}}
+
+.anatomy{color-scheme:light}.anatomy input,.anatomy select{color:var(--ink)}
