@@ -55,6 +55,12 @@ function advance(s: Session, rate: number) {
     for (let i = s.train.length - 1; i > 0; i--) { const j = Math.floor(s.rng() * (i + 1)); [s.train[i], s.train[j]] = [s.train[j], s.train[i]]; }
   }
 }
+function advanceTimed(s: Session, rate: number) {
+  const start = performance.now();
+  advance(s, rate);
+  if (s.last) s.lastAfter = s.model.loss(s.last);
+  s.ms += performance.now() - start;
+}
 function snapshot(s: Session, all: Map<string, Session>): View {
   let norm = 0;
   for (const p of s.model.parameters.values()) for (const g of p.g) norm += g * g;
@@ -224,8 +230,8 @@ export default function Studio() {
     s.remaining=epochs*s.train.length;setRunning(true);publish(s);
   }
   function step() {
-    const s=active.current;if(!s||running)return;const t=performance.now();
-    advance(s,rate);if(s.last)s.lastAfter=s.model.loss(s.last);s.ms+=performance.now()-t;publish(s);
+    const s=active.current;if(!s||running)return;
+    advanceTimed(s,rate);publish(s);
   }
   function stop() {const s=active.current;if(s){s.remaining=0;publish(s);}setRunning(false);}
   useEffect(()=>{
