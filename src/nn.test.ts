@@ -74,3 +74,18 @@ describe('NeuralNetwork', () => {
     expect(newOutput[0]).toBeCloseTo(originalOutput[0], 10);
   });
 });
+
+describe('backpropagation gradients', () => {
+  it('uses original weights to propagate errors to earlier layers', () => {
+    const network = new NeuralNetwork([1, 1, 1], 0.5);
+    network.weights = [[[1]], [[2]]];
+    network.biases = [[0], [0]];
+    const sigmoid = (x: number) => 1 / (1 + Math.exp(-x));
+    const hidden = sigmoid(1);
+    const output = sigmoid(2 * hidden);
+    const outputGradient = output * (1 - output) * output;
+    const hiddenGradient = hidden * (1 - hidden) * (2 * outputGradient);
+    network.train([1], [0]);
+    expect(network.weights[0][0][0]).toBeCloseTo(1 - 0.5 * hiddenGradient, 10);
+  });
+});
