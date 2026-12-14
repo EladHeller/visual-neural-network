@@ -63,6 +63,14 @@ export default function NetworkGraph({ arch, inspection:i, pixels, labels }: Pro
   const attention=arch==='transformer'?row(i.attention[head],query):[];
   const tokenPoint=(n:number,x:number)=>({x:x+n%4*30,y:61+Math.floor(n/4)*34});
   const finalTokens=arch==='transformer'?i.layers.find(m=>m.name==='Feed-forward + residual + norm') : undefined;
+  const convPatch=arch==='cnn'?seq(9).map(n=>{const x=convX+n%3,y=convY+Math.floor(n/3);return x>=0&&x<SIZE&&y>=0&&y<SIZE?pixels[y*SIZE+x]:0;}):[];
+  const convWeights=arch==='cnn'?col(i.weights[0],filter):[];
+  const convBias=arch==='cnn'?i.biases[0].values[filter]:0;
+  const convSum=convPatch.reduce((sum,v,n)=>sum+v*convWeights[n],0);
+  const denseBias=arch==='dense'?i.biases[0].values[hidden]:0;
+  const denseSum=denseWeights.reduce((sum,w,n)=>sum+w*pixels[n],0);
+  const valueMatrix=arch==='transformer'?i.layers.find(m=>m.name==='V'+(head+1)):undefined;
+  const mixedValue=valueMatrix?attention.reduce((sum,w,n)=>sum+w*valueMatrix.values[n*valueMatrix.cols],0):0;
   return <section className="panel live-network"><h2>הרשת עצמה</h2><p>{describe[arch]}</p>
     <div className="draw-tools">
       {arch!=='transformer'&&<Picker label="נוירון" value={hidden} count={24} change={setHidden}/>}
@@ -111,6 +119,11 @@ export default function NetworkGraph({ arch, inspection:i, pixels, labels }: Pro
     {arch==='dense'&&<p className="graph-explain">כחול־ירוק: משקל חיובי. אדום: משקל שלילי. קו עבה: משקל גדול יותר בערכו המוחלט. צבע הנוירון מראה את המספר שהוא מוציא עכשיו. לחצו גם על פיקסל: תוכלו לראות איך פיקסל אחד מחובר לכל 24 הנוירונים. הנקודה הכתומה למטה מציגה את החיבורים מכל הנוירונים לתשובה שבחרתם.</p>}
     {arch==='cnn'&&<p className="graph-explain">המסנן הנבחר מופעל שוב ושוב על חלונות בתמונה. התא שסימנתם במפה מכיל את התוצאה של החלון הכתום: <strong>{number(map[cell])}</strong>. בשלב הבא מקטינים את המפה באמצעות ממוצעים. זהו מבנה הרשת האמיתי; החצים בין הקבוצות מסמנים מעבר מידע, לא משקל בודד.</p>}
     {arch==='transformer'&&<p className="graph-explain">חלק {query+1} מחלק את תשומת הלב שלו בין 16 החלקים. המשקל הגדול ביותר כרגע הוא לחלק {attention.indexOf(Math.max(...attention))+1}: <strong>{(Math.max(...attention)*100).toFixed(1)}%</strong>. ציירו משהו אחר וראו שהקווים משתנים גם בלי אימון. יש שני מנגנוני קשב שפועלים במקביל; אפשר לעבור ביניהם. צבע העיגול מראה את הגודל הממוצע של המספרים המייצגים את החלק. הקווים אינם הוכחה לסיבה שבגללה הרשת בחרה תשובה.</p>}
+    <details className="graph-calculation"><summary>בואו נראה חישוב אחד במספרים</summary>
+      {arch==='dense'&&<><p>בחרתם פיקסל אחד ונוירון אחד. הפיקסל כרגע שווה {pixels[pixel]}, והמשקל בחיבור ביניהם הוא {number(denseWeights[pixel])}. מכפילים אותם, ועושים כך גם לכל שאר הפיקסלים.</p><div className="graph-equation" dir="ltr">{pixels[pixel]} × ({number(denseWeights[pixel])}) = {number(pixels[pixel]*denseWeights[pixel])}</div><p>סכום כל 576 המכפלות הוא {number(denseSum)}. מוסיפים מספר קבוע ({number(denseBias)}); אם התוצאה שלילית מחזירים אפס.</p><div className="graph-equation" dir="ltr">{number(denseSum)} + ({number(denseBias)}) → {number(h[hidden])}</div><p className="muted small">המספר שמתקבל הוא בדיוק הערך של הנוירון הנבחר. זו הפעולה שנקראת ReLU: מחזירים את המספר אם הוא חיובי, ואפס אם הוא שלילי.</p></>}
+      {arch==='cnn'&&<><p>בחלון הכתום יש תשעה פיקסלים. לכל אחד יש משקל במסנן הנבחר. שחור הוא 1, לבן הוא 0. מכפילים כל מספר במשקלו ומחברים את כל המכפלות.</p><div className="graph-math-grids" dir="ltr">{[{title:'הפיקסלים',values:convPatch},{title:'המשקלים',values:convWeights},{title:'תוצאות הכפל',values:convPatch.map((v,n)=>v*convWeights[n])}].map((g,n)=><div key={n}><h3 dir="rtl">{g.title}</h3><div className="math-3x3">{g.values.map((v,j)=><span key={j}>{number(v)}</span>)}</div></div>)}</div><div className="graph-equation" dir="ltr">{number(convSum)} + ({number(convBias)}) → {number(map[cell])}</div><p>מוסיפים את המספר הקבוע של המסנן, ומאפסים תוצאה שלילית. זה בדיוק הערך בתא הנבחר במפת התגובה. מזיזים את החלון ומשתמשים שוב באותם המשקלים.</p></>}
+      {arch==='transformer'&&valueMatrix&&<><p>לכל חלק בתמונה יש רשימה של מספרים שמייצגים אותו. מנגנון הקשב מחלק 100% בין 16 החלקים. כך הוא יודע כמה לקחת מכל אחד. נתבונן רק במספר הראשון שמועבר מכל חלק.</p><div className="attention-sample" dir="ltr">{seq(16).sort((a,b)=>attention[b]-attention[a]).slice(0,3).map(n=><div key={n}><span dir="rtl">חלק {n+1}</span><span>{(attention[n]*100).toFixed(1)}% × ({number(valueMatrix.values[n*valueMatrix.cols])}) = {number(attention[n]*valueMatrix.values[n*valueMatrix.cols])}</span></div>)}</div><p>מחברים את המכפלות האלה ואת 13 המכפלות הנותרות. המספר הראשון שנאסף הוא <strong>{number(mixedValue)}</strong>. אותו רעיון מופעל על יתר המספרים.</p><p className="muted small">זהו ממוצע משוקלל. החלקים שהרשת נותנת להם אחוז גדול יותר משפיעים יותר על המספר החדש. דרך חישוב האחוזים נמצאת בהעמקה.</p></>}
+    </details>
     {labels.length>6&&<p className="muted small">מוצגות שש תשובות לכל היותר; אפשר לבחור כל תשובה ברשימה.</p>}
   </section>;
 }
