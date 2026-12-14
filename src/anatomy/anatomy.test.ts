@@ -1,16 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { Network, SIZE, project, correct } from '../studio/network';
-import { tasks, makeData, STROKES } from './data';
+import { tasks, makeData } from './data';
+import { fallbackGlyphs } from './glyphs';
+import { ink, fontSources } from './fontExamples';
 import { createSession, trainOne, evaluationOne, work, addSample } from './session';
 import type { Architecture, DenseInput } from '../studio/network';
 import type { TaskId } from './data';
 
-describe('font-free training examples',()=>{
-  it('has three explicit stroke templates for every Hebrew letter and final form',()=>{
-    expect(Object.keys(STROKES)).toHaveLength(27);
-    for(const forms of Object.values(STROKES)){
-      expect(new Set(forms).size).toBe(3);
-      expect(forms.every(s=>/^\d\d(?:[ |]\d\d)*$/.test(s))).toBe(true);
+describe('font-based training examples',()=>{
+  it('provides 27 distinct nonempty bitmap glyphs for each named fallback',()=>{
+    expect(fontSources()).toEqual({Arial:'Arimo',David:'David Libre'});
+    for(const family of Object.values(fallbackGlyphs)){
+      expect(Object.keys(family)).toHaveLength(27);
+      expect(new Set(Object.values(family).map(g=>g.join(':'))).size).toBe(27);
+      for(const g of Object.values(family)){
+        expect(g[2]).toMatch(/^[A-Za-z0-9+/]+$/);
+        expect(g[2].length).toBe(Math.ceil(g[0]*g[1]/6));
+        expect(Array.from({length:g[0]*g[1]},(_,n)=>ink(g,n%g[0],Math.floor(n/g[0]))).some(Boolean)).toBe(true);
+      }
     }
   });
   for(const task of tasks)it(task.id+' has deterministic, disjoint and balanced datasets',()=>{
