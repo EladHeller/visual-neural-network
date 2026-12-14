@@ -57,12 +57,13 @@ try{
   }
   await nav.getByRole('button',{name:/Dense/}).click();
   await page.getByRole('button',{name:'ציור חדש',exact:true}).click();
+  await page.locator('.an-drawing canvas').scrollIntoViewIfNeeded();
   const box=await page.locator('.an-drawing canvas').boundingBox();
   assert(box);
   await page.mouse.move(box.x+box.width*.25,box.y+box.height*.25);
   await page.mouse.down();await page.mouse.move(box.x+box.width*.75,box.y+box.height*.75,{steps:8});await page.mouse.up();
   assert(await page.locator('.an-drawing canvas').evaluate(c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===0&&v<100)));
-  await page.getByRole('button',{name:'א',exact:true}).click();
+  await page.locator('.an-labels').getByRole('button',{name:'א',exact:true}).click();
   await page.getByRole('button',{name:'הוסף לאימון',exact:true}).click();
   await page.getByText('הציור ייכלל באימון הבא.',{exact:true}).waitFor();
   assert.deepEqual(errors,[]);
