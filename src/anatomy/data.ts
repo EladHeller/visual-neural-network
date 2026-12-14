@@ -5,7 +5,7 @@ import type { Example, Objective } from '../studio/network';
 // one reserved for evaluation. Digits encode points on a 0..9 drawing grid.
 // These are synthetic square handwriting, not typeset glyphs or human samples.
 export const STROKES: Record<string, string[]> = {
-  'א':['18 82|25 35 45 56|54 63 71','17 83|26 36 44|55 65 72','17 34 56 83|26 35 44|55 64 72'],
+  'א':['12 87|27 36 45|54 63 72','22 87|17 35 45|54 73 82','12 34 56 87|17 25 44|55 74 82'],
   'ב':['12 72 82 87|17 97','22 72 82 86|16 27 97','12 62 82 86|17 47 97'],
   'ג':['32 62 65 77|65 55 37','42 62 66 77|66 46 37','32 52 63 77|65 45 27'],
   'ד':['12 92|72 77','22 82 92|72 76 77','12 52 92|82 73 77'],
