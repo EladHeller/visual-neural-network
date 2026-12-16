@@ -1,57 +1,24 @@
-# Visual Neural Network (ANN Visualizer)
+# Anatomy of a neural network — אנטומיה של רשת
 
-An interactive, browser-based neural network visualizer that allows users to draw, label, and train a real artificial neural network (ANN) in real-time.
+A Hebrew-first, interactive learning lab for understanding neural networks from basic arithmetic, rather than a production OCR system.
 
-[**Live Demo**](https://eladheller.github.io/visual-neural-network/)
+## Learning paths
 
-## Features
+- **One neuron:** change the inputs and weights, observe the calculation, train continuously or one example at a time.
+- **Dense:** a complete live weighted graph. Choose raw 24×24 pixels or 50 features (normalized row/column sums and original dimensions). Select a neuron to inspect actual products and sums.
+- **CNN:** inspect eight learned 3×3 kernels, response maps, pooled maps and the final dense classifier. Select a filter and its receptive field.
+- **Transformer:** 16 image patches, two attention heads, residuals, layer normalization, token-wise feed-forward layers and output. Compare live attention weights and inspect Q/K/V progressively.
 
-- **Interactive Drawing Canvas**: Draw patterns or shapes on a high-resolution 50x50 grid.
-- **Feature Extraction**: Instead of raw pixels, the network uses the vector sum of each row and column (100 inputs) for better shape recognition and translation invariance.
-- **Real-time Training**: Train the network using Backpropagation and Gradient Descent directly in the browser.
-- **Live Visualization**: See the neural network's architecture, weights (line thickness/color), and activations (node brightness) update as it learns.
-- **Customizable Labels**: Add up to 5 custom labels to teach the network different patterns.
-- **Persistence**: Your training data, labels, and learned weights are automatically saved to `localStorage`.
-- **Detailed Architecture View**: Dive deep into the specific numerical values of every weight and bias in the network.
-- **Hebrew UI**: Designed with a right-to-left (RTL) interface for Hebrew speakers.
+Seven visible tasks, independent training/test galleries, freehand drawing, user examples, continuous training with stop, step-by-step training, and a separate held-out accuracy measurement. All model parameters are trained locally; diagrams display actual computations. The 27 Hebrew letter forms use Arial and David where locally installed; explicit offline bitmap fallbacks are Arimo and David Libre. Both families are represented in disjoint training and test datasets with geometric variations. These are typeset examples, not a handwriting benchmark. The original 50×50 Dense lab remains accessible.
 
-## Tech Stack
+## Development
 
-- **Framework**: [React 19](https://react.dev/)
-- **Language**: [TypeScript](https://www.typescriptlang.org/)
-- **Bundler**: [Vite](https://vitejs.dev/)
-- **Styling**: [Tailwind CSS 4](https://tailwindcss.com/)
-- **Deployment**: GitHub Pages
+```sh
+npm ci
+npm run dev
+npm run lint
+npm test
+npm run build
+```
 
-## How it Works
-
-1. **Feedforward**: Your drawing is sampled on a 50x50 grid. The network calculates the sum of each row (50) and each column (50), creating a 100-length feature vector. These signals pass through the hidden layer, are multiplied by weights, and transformed by activation functions (Sigmoid) to produce a prediction at the output layer.
-2. **Backpropagation**: When you label a drawing, the network calculates the error (Mean Squared Error) between its prediction and the target. It then propagates this error backward to determine how much each weight contributed to the mistake.
-3. **Weight Update**: The network slightly adjusts every weight to minimize the error for the next iteration. Over hundreds of iterations, it "learns" to recognize your specific drawing style.
-
-## Local Development
-
-1. **Clone the repository**:
-   ```bash
-   git clone https://github.com/EladHeller/visual-neural-network.git
-   cd visual-neural-network
-   ```
-
-2. **Install dependencies**:
-   ```bash
-   npm install
-   ```
-
-3. **Start the development server**:
-   ```bash
-   npm run dev
-   ```
-
-4. **Build for production**:
-   ```bash
-   npm run build
-   ```
-
-## License
-
-MIT
+See [the staged design decisions and feasibility experiments](docs/anatomy-design.md). The pull request also runs Chromium smoke tests on desktop and mobile and retains screenshots as an Actions artifact.

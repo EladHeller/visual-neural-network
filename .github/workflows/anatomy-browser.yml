@@ -1,0 +1,39 @@
+name: Anatomy browser checks
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - 'src/anatomy/**'
+      - 'src/studio/**'
+      - 'src/Entry.tsx'
+      - 'src/index.css'
+      - 'scripts/anatomy-browser.mjs'
+      - '.github/workflows/anatomy-browser.yml'
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm install --prefix .browser-test --no-package-lock playwright@1.58.2
+      - run: .browser-test/node_modules/.bin/playwright install --with-deps chromium
+      - name: Run browser smoke tests
+        run: |
+          npm run preview -- --host 127.0.0.1 > /tmp/anatomy-preview.log 2>&1 &
+          for i in {1..30}; do
+            curl -fsS http://127.0.0.1:4173/visual-neural-network/ > /dev/null && break
+            sleep 1
+          done
+          node scripts/anatomy-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: anatomy-browser-screenshots
+          path: browser-screenshots/
+          if-no-files-found: ignore

@@ -76,3 +76,4 @@ body {
 #root {
   width: 100%;
 }
+.legacy-switch{background:#273343;color:white;text-align:center;padding:8px}.legacy-switch button{background:none;border:0;color:white;text-decoration:underline;cursor:pointer;font-size:.85rem}
